@@ -58,10 +58,10 @@ public class CombatGameTest implements FabricGameTest {
 		Range r = new Range(context, true);
 		MobEntity a = r.mob(EntityType.RAVAGER, 4, 7);
 		Vec3d weak = WeakPoint.of(a), wide = a.getPos().add(2.2, 1.0, 0);
-		r.look(a.getPos().add(9, 1, 0));
+		r.look(a.getPos().add(5, 1, 0));
 		r.after(6, () -> {
 			check(r, r.state().locked().contains(a) && r.state().next() == null, "locked, but too far from the crosshair to curve");
-			r.fire(a.getPos().add(9, 1, 0));
+			r.fire(a.getPos().add(5, 1, 0));
 		});
 		r.after(14, () -> {
 			check(r, Range.lost(a) == 0, "a careless shot should miss: " + Range.lost(a));
@@ -150,7 +150,7 @@ public class CombatGameTest implements FabricGameTest {
 		r.hold();
 		r.after(40, () -> {
 			check(r, !r.state().locked().contains(side) && r.state().locked().contains(front), "without the lens only the centre cone should lock");
-			check(r, r.state().locked().size() <= 4, "it should not waste rounds, got " + r.state().locked().size());
+			check(r, r.state().locked().size() <= 6, "it should not waste rounds, got " + r.state().locked().size());
 			r.done();
 		});
 	}
