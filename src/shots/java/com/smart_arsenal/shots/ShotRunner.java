@@ -121,9 +121,10 @@ public class ShotRunner implements ClientModInitializer {
 			send(Net.OVERCLOCK);
 		});
 		at(588, c -> {
-			record(16, "15_shutter");
+			record(44, "15_shutter");
 			send(Net.FIRE, 0f, 0f);
 		});
+		at(596, c -> send(Net.FIRE, 0f, 0f));
 		at(640, c -> command(c, "smartarsenal sync 100"));
 		at(646, c -> shot(c, "16_sync_ready"));
 		at(650, c -> {

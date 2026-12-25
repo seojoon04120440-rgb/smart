@@ -70,6 +70,12 @@ public class TacticalMenuScreen extends Screen {
 	}
 
 	@Override
+	protected void init() {
+		// 무기고는 지금 끼운 부품을 고른 채로 연다
+		option = profile().fitted[slot];
+	}
+
+	@Override
 	public boolean shouldPause() {
 		return false;
 	}
@@ -80,6 +86,11 @@ public class TacticalMenuScreen extends Screen {
 
 	private static Text tr(String key, Object... args) {
 		return Text.translatable("menu.smart_arsenal." + key, args);
+	}
+
+	/** 테마 색을 글자로 쓸 때: 보라색도 어두운 바탕에서 읽힌다. */
+	private static int ink(int color) {
+		return RevolverDrawer.mix(color, 0xFFFFFF, 0.42f);
 	}
 
 	private static float ease(float t) {
@@ -152,7 +163,7 @@ public class TacticalMenuScreen extends Screen {
 
 	private void header(int color) {
 		g.text(Hud2D.title(Text.literal("SMART ARSENAL")), 14, 9, 1.25f, INK, 1, 0);
-		g.text(Hud2D.hud("TACTICAL LINK // " + (profile().protocol == Protocol.NONE ? "STANDBY" : profile().protocol.name())), 14, 24, 0.65f, color, 0.9f, 0);
+		g.text(Hud2D.hud("TACTICAL LINK // " + (profile().protocol == Protocol.NONE ? "STANDBY" : profile().protocol.name())), 14, 24, 0.65f, ink(color), 0.9f, 0);
 		// TP 와 다음 TP 까지의 점수
 		g.text(Hud2D.title(Text.literal(profile().tp + " TP")), W - 14, 9, 1.25f, GOLD, 1, 2);
 		float bar = 70, part = profile().points / 12f;
@@ -279,7 +290,7 @@ public class TacticalMenuScreen extends Screen {
 	}
 
 	private static float nodeY(Perk p) {
-		return 200 - p.tier * 42;
+		return 203 - p.tier * 40;
 	}
 
 	private void perks() {
@@ -398,7 +409,7 @@ public class TacticalMenuScreen extends Screen {
 		g.begin();
 		for (PartSlot s : PartSlot.values()) {
 			float y = 62 + s.ordinal() * 40;
-			later.add(() -> g.text(tr("part." + s.key()), 14, y, 0.75f, color, 1, 0));
+			later.add(() -> g.text(tr("part." + s.key()), 14, y, 0.75f, ink(color), 1, 0));
 			for (int i = 0; i < PartSlot.OPTIONS; i++) {
 				float x = 14 + i * 41, by = y + 9;
 				boolean owns = profile.owns(s, i), on = profile.fitted(s, i), sel = slot == s.ordinal() && option == i, over = hover(x, by, 38, 25);
@@ -431,7 +442,7 @@ public class TacticalMenuScreen extends Screen {
 		}
 		zones.add(new Zone(px, py, pw, ph, v -> turning = true, true));
 		// 코어: 가지고 있는 것만 끼울 수 있다
-		later.add(() -> g.text(tr("part.core"), 144, 216, 0.75f, color, 1, 0));
+		later.add(() -> g.text(tr("part.core"), 144, 216, 0.75f, ink(color), 1, 0));
 		for (int i = 0; i < 6; i++) {
 			CoreType type = CoreType.byId(i);
 			float x = 144 + i * 33.6f, y = 226;
@@ -468,11 +479,11 @@ public class TacticalMenuScreen extends Screen {
 		}
 		g.end();
 		later.forEach(Runnable::run);
-		g.text(tr("part." + s.key()), x + 10, y + 10, 0.7f, color, 1, 0);
+		g.text(tr("part." + s.key()), x + 10, y + 10, 0.7f, ink(color), 1, 0);
 		g.text(tr("part." + s.key() + "." + s.options[option]), x + 10, y + 21, 1f, INK, 1, 0);
 		paragraph(tr("part." + s.key() + "." + s.options[option] + ".text"), x + 10, y + 38, w - 20, 0.78f, 0xC8D4E0, 1);
 		if (profile.fitted(s, option)) {
-			g.text(tr("part.fitted"), x + w / 2, y + h - 18, 0.75f, color, 1, 1);
+			g.text(tr("part.fitted"), x + w / 2, y + h - 18, 0.75f, ink(color), 1, 1);
 		}
 		if (gun.isEmpty()) {
 			g.text(tr("part.need_gun"), px + pw / 2, py + ph - 12, 0.7f, DIM, 1, 1);
@@ -590,7 +601,7 @@ public class TacticalMenuScreen extends Screen {
 			g.text(Hud2D.hud(p.crits + " / " + p.hits), cx + 46, cy - 4, 0.8f, DIM, 1, 0);
 		});
 		panel(250, 62, 216, 84, color, 0.03f, 0.45f);
-		later.add(() -> g.text(tr("record.by_protocol"), 260, 69, 0.75f, color, 1, 0));
+		later.add(() -> g.text(tr("record.by_protocol"), 260, 69, 0.75f, ink(color), 1, 0));
 		int most = 1;
 		for (int n : p.protocolKills) {
 			most = Math.max(most, n);
@@ -600,7 +611,7 @@ public class TacticalMenuScreen extends Screen {
 			bar(260, 83 + i * 15, 196, i == 0 ? tr("protocol.none").getString() : q.name(), p.protocolKills[i], most, q.color, later);
 		}
 		panel(250, 152, 216, 106, color, 0.03f, 0.45f);
-		later.add(() -> g.text(tr("record.by_core"), 260, 158, 0.75f, color, 1, 0));
+		later.add(() -> g.text(tr("record.by_core"), 260, 158, 0.75f, ink(color), 1, 0));
 		most = 1;
 		for (int n : p.coreShots) {
 			most = Math.max(most, n);
@@ -617,7 +628,7 @@ public class TacticalMenuScreen extends Screen {
 		g.rect(bx, y + 1, bw, 5, 0x141B25, 1);
 		g.rect(bx, y + 1, bw * value / most * ease(tabAt), 5, color, 0.95f);
 		later.add(() -> {
-			g.text(Hud2D.hud(name), x, y, 0.68f, color, 1, 0);
+			g.text(Hud2D.hud(name), x, y, 0.68f, ink(color), 1, 0);
 			g.text(Hud2D.hud(String.valueOf(value)), x + w, y, 0.75f, INK, 1, 2);
 		});
 	}
@@ -642,7 +653,7 @@ public class TacticalMenuScreen extends Screen {
 		toggle(244, 206, "hints", () -> c.keyHints, () -> c.keyHints = !c.keyHints, color, later);
 		panel(14, 172, 210, 86, color, 0.03f, 0.4f);
 		later.add(() -> {
-			g.text(tr("setting.keys"), 24, 178, 0.75f, color, 1, 0);
+			g.text(tr("setting.keys"), 24, 178, 0.75f, ink(color), 1, 0);
 			Object[][] keys = {{Keys.RELOAD, "reload"}, {Keys.MODE, "scan_mode"}, {Keys.CORE, "core_wheel"}, {Keys.PROTOCOL, "protocol"}, {Keys.BEACON, "throw_beacon"}, {Keys.FLARE, "throw_flare"}, {Keys.SYNC, "full_sync"}, {Keys.MENU, "menu"}};
 			for (int i = 0; i < keys.length; i++) {
 				float x = 24 + i % 2 * 100, y = 191 + i / 2 * 14;
@@ -675,7 +686,7 @@ public class TacticalMenuScreen extends Screen {
 		g.fill(0xFFFFFF, 1, x + w * t - 3, by + 1, x + w * t, by - 3, x + w * t + 3, by + 1, x + w * t, by + 5);
 		later.add(() -> {
 			g.text(tr("setting." + key), x, y, 0.78f, INK, 1, 0);
-			g.text(Hud2D.hud(shown), x + w, y, 0.8f, color, 1, 2);
+			g.text(Hud2D.hud(shown), x + w, y, 0.8f, ink(color), 1, 2);
 		});
 		zones.add(new Zone(x, y + 6, w, 16, v -> set.accept(v), true));
 	}

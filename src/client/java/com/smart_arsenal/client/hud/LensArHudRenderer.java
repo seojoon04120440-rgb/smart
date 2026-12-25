@@ -182,12 +182,12 @@ public final class LensArHudRenderer {
 			low.add("SMART-LINK .50 // 6CH");
 		}
 		int color = ClientState.color(1f);
-		float s = 0.75f * ClientConfig.INSTANCE.hudScale, fade = 1 - ramp(p, 0.92f, 1f);
+		float s = 0.92f * ClientConfig.INSTANCE.hudScale, fade = 1 - ramp(p, 0.92f, 1f);
 		for (int i = 0; i < top.size(); i++) {
-			g.text(Hud2D.hud(typed(top.get(i), ramp(p, 0.25f + i * 0.13f, 0.42f + i * 0.13f))), 22, 20 + i * 8 * s, s, color, 0.9f * fade, 0);
+			g.text(Hud2D.hud(typed(top.get(i), ramp(p, 0.25f + i * 0.13f, 0.42f + i * 0.13f))), 22, 20 + i * 8 * s, s, com.smart_arsenal.client.render.RevolverDrawer.mix(color, WHITE, 0.3f), 0.95f * fade, 0);
 		}
 		for (int i = 0; i < low.size(); i++) {
-			g.text(Hud2D.hud(typed(low.get(i), ramp(p, 0.45f + i * 0.14f, 0.65f + i * 0.14f))), 22, h - 34 + i * 8 * s, s, color, 0.9f * fade, 0);
+			g.text(Hud2D.hud(typed(low.get(i), ramp(p, 0.45f + i * 0.14f, 0.65f + i * 0.14f))), 22, h - 34 + i * 8 * s, s, com.smart_arsenal.client.render.RevolverDrawer.mix(color, WHITE, 0.3f), 0.95f * fade, 0);
 		}
 	}
 

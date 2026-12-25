@@ -29,7 +29,7 @@ jobs:
       - name: check client mixin targets
         run: |
           unzip -p build/libs/smart_arsenal-*.jar '*refmap.json' | tee refmap.txt
-          for t in class_759 class_757 class_329 class_8538 do grep -q "$t;" refmap.txt; done
+          for t in class_759 class_757 class_329 class_8538; do grep -q "$t;" refmap.txt; done
           unzip -l build/libs/smart_arsenal-*.jar | tail -1
       # 개발 가지에서 커밋 글에 [shots] 가 있을 때만 게임을 켜서 화면을 찍는다
       - name: client screenshots
