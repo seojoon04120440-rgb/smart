@@ -57,7 +57,7 @@ public class CombatGameTest implements FabricGameTest {
 		// 조준점 둘레에서만 휘고, 약점은 그 근처를 겨눠야 맞는다
 		Range r = new Range(context, true);
 		MobEntity a = r.mob(EntityType.RAVAGER, 4, 7);
-		Vec3d weak = WeakPoint.of(a), wide = a.getPos().add(2.2, 1.0, 0);
+		Vec3d weak = WeakPoint.of(a), wide = a.getPos().add(1.6, 1.0, 0);
 		r.look(a.getPos().add(5, 1, 0));
 		r.after(6, () -> {
 			check(r, r.state().locked().contains(a) && r.state().next() == null, "locked, but too far from the crosshair to curve");
