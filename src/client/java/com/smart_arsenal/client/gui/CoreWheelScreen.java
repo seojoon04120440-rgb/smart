@@ -17,6 +17,8 @@ import net.minecraft.text.Text;
 
 /** 코어 휠: 키를 누르고 있는 동안만 떠 있고, 떼는 순간 가리키던 코어로 갈아 끼운다. */
 public class CoreWheelScreen extends Screen {
+	/** 화면 캡처용: 키를 떼도 닫히지 않는다. */
+	public static boolean stay;
 	private int hover = -1;
 	private float open;
 
@@ -38,7 +40,7 @@ public class CoreWheelScreen extends Screen {
 		InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(Keys.CORE.binding);
 		if (!SmartRevolverItem.isHeld(client.player)) {
 			close();
-		} else if (key.getCategory() == InputUtil.Type.KEYSYM && !InputUtil.isKeyPressed(client.getWindow().getHandle(), key.getCode())) {
+		} else if (!stay && key.getCategory() == InputUtil.Type.KEYSYM && !InputUtil.isKeyPressed(client.getWindow().getHandle(), key.getCode())) {
 			choose();
 		}
 	}

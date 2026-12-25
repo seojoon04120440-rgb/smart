@@ -1,0 +1,9 @@
+{
+	"schemaVersion": 1,
+	"id": "smart_arsenal_test",
+	"version": "1.0.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["com.smart_arsenal.test.CombatGameTest", "com.smart_arsenal.test.ProgressGameTest"]
+	}
+}

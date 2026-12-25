@@ -1,102 +1,167 @@
 {
 	"lens_link_boot": {
 		"subtitle": "subtitles.smart_arsenal.lens_link_boot",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:lens_link_boot"
+		]
 	},
 	"lens_mode_switch": {
 		"subtitle": "subtitles.smart_arsenal.lens_mode_switch",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:lens_mode_switch_1"
+		]
 	},
 	"lens_overheat_shut": {
 		"subtitle": "subtitles.smart_arsenal.lens_overheat_shut",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:lens_overheat_shut"
+		]
 	},
 	"revolver_lock_beep": {
 		"subtitle": "subtitles.smart_arsenal.revolver_lock_beep",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_lock_beep"
+		]
 	},
 	"revolver_fire": {
 		"subtitle": "subtitles.smart_arsenal.revolver_fire",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_fire_1",
+			"smart_arsenal:revolver_fire_2",
+			"smart_arsenal:revolver_fire_3",
+			"smart_arsenal:revolver_fire_4"
+		]
 	},
 	"revolver_crit_ping": {
 		"subtitle": "subtitles.smart_arsenal.revolver_crit_ping",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_crit_ping_1",
+			"smart_arsenal:revolver_crit_ping_2"
+		]
 	},
 	"revolver_cylinder_open": {
 		"subtitle": "subtitles.smart_arsenal.revolver_cylinder_open",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_cylinder_open_1",
+			"smart_arsenal:revolver_cylinder_open_2"
+		]
 	},
 	"revolver_cylinder_snap": {
 		"subtitle": "subtitles.smart_arsenal.revolver_cylinder_snap",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_cylinder_snap_1",
+			"smart_arsenal:revolver_cylinder_snap_2"
+		]
 	},
 	"beacon_deploy": {
 		"subtitle": "subtitles.smart_arsenal.beacon_deploy",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:beacon_deploy"
+		]
 	},
 	"flare_pulse": {
 		"subtitle": "subtitles.smart_arsenal.flare_pulse",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:flare_pulse"
+		]
 	},
 	"revolver_launch": {
 		"subtitle": "subtitles.smart_arsenal.revolver_launch",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_launch_1",
+			"smart_arsenal:revolver_launch_2",
+			"smart_arsenal:revolver_launch_3"
+		]
 	},
 	"bullet_impact": {
 		"subtitle": "subtitles.smart_arsenal.bullet_impact",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:bullet_impact_1",
+			"smart_arsenal:bullet_impact_2",
+			"smart_arsenal:bullet_impact_3",
+			"smart_arsenal:bullet_impact_4"
+		]
 	},
 	"revolver_load": {
 		"subtitle": "subtitles.smart_arsenal.revolver_load",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_load_1",
+			"smart_arsenal:revolver_load_2"
+		]
 	},
 	"revolver_dry": {
 		"subtitle": "subtitles.smart_arsenal.revolver_dry",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:revolver_dry"
+		]
 	},
 	"bullet_ricochet": {
 		"subtitle": "subtitles.smart_arsenal.bullet_ricochet",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:bullet_ricochet_1",
+			"smart_arsenal:bullet_ricochet_2",
+			"smart_arsenal:bullet_ricochet_3"
+		]
 	},
 	"shock_arc": {
 		"subtitle": "subtitles.smart_arsenal.shock_arc",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:shock_arc_1",
+			"smart_arsenal:shock_arc_2"
+		]
 	},
 	"lock_pin": {
 		"subtitle": "subtitles.smart_arsenal.lock_pin",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:lock_pin"
+		]
 	},
 	"scan_ping": {
 		"subtitle": "subtitles.smart_arsenal.scan_ping",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:scan_ping"
+		]
 	},
 	"target_down": {
 		"subtitle": "subtitles.smart_arsenal.target_down",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:target_down_1"
+		]
 	},
 	"core_swap": {
 		"subtitle": "subtitles.smart_arsenal.core_swap",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:core_swap"
+		]
 	},
 	"full_sync": {
 		"subtitle": "subtitles.smart_arsenal.full_sync",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:full_sync"
+		]
 	},
 	"gun_spin": {
 		"subtitle": "subtitles.smart_arsenal.gun_spin",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:gun_spin"
+		]
 	},
 	"sync_ready": {
 		"subtitle": "subtitles.smart_arsenal.sync_ready",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:sync_ready"
+		]
 	},
 	"protocol_shift": {
 		"subtitle": "subtitles.smart_arsenal.protocol_shift",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:protocol_shift"
+		]
 	},
 	"perk_unlock": {
 		"subtitle": "subtitles.smart_arsenal.perk_unlock",
-		"sounds": []
+		"sounds": [
+			"smart_arsenal:perk_unlock"
+		]
 	}
 }
