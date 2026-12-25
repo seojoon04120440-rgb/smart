@@ -326,16 +326,16 @@ public final class ClientGun {
 		solver.solve(body, player.isInSneakingPose() || player.getPose() == EntityPose.CROUCHING ? 1 : 0, (float) Math.toRadians(player.getPitch(Clock.delta())), (float) Math.toRadians(MathHelper.wrapDegrees(player.headYaw - player.bodyYaw)) * mirror(player));
 	}
 
-	/** 링크된 총은 방금 잡은 대상 쪽으로 스스로 조금 고쳐 겨눈다. */
+	/** 링크된 총은 다음에 쏠 대상 쪽으로 스스로 고쳐 겨눈다. */
 	private void servo(AbstractClientPlayerEntity player, float dt) {
 		float wantYaw = 0, wantPitch = 0;
-		if (aim > 0.3f && ClientState.linked() && !ClientState.LOCKS.isEmpty()) {
-			Entity target = player.getWorld().getEntityById(ClientState.LOCKS.get(ClientState.LOCKS.size() - 1).entity);
+		if (motion == null && ClientState.linked() && ClientState.next >= 0) {
+			Entity target = player.getWorld().getEntityById(ClientState.next);
 			if (target != null) {
 				Vec3d d = target.getLerpedPos(Clock.delta()).add(0, target.getHeight() * 0.6, 0).subtract(player.getCameraPosVec(Clock.delta()));
 				float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
-				wantYaw = -MathHelper.clamp(MathHelper.wrapDegrees(yaw - player.getYaw(Clock.delta())) * 0.28f, -9, 9) * mirror(player);
-				wantPitch = -MathHelper.clamp((pitch - player.getPitch(Clock.delta())) * 0.28f, -7, 7);
+				wantYaw = -MathHelper.clamp(MathHelper.wrapDegrees(yaw - player.getYaw(Clock.delta())) * 0.30f, -13, 13) * mirror(player);
+				wantPitch = -MathHelper.clamp((pitch - player.getPitch(Clock.delta())) * 0.30f, -9, 9);
 			}
 		}
 		float w = 1 - (float) Math.exp(-dt * 0.7f);

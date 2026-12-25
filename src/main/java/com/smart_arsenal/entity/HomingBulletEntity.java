@@ -58,6 +58,8 @@ public class HomingBulletEntity extends ProjectileEntity {
 	private double flight, duration = 8;
 	private float damage = 1f, steer = ArsenalConfig.STEER;
 	private int pierces, ricochets;
+	/** 갈 곳을 잃었을 때 탄창으로 돌아가는 몫. 갈라진 탄은 여럿이 모여야 한 발이다. */
+	private float worth = 1f;
 	private boolean inside, boosted, refund = true, punched, slinger, math, resonance;
 	private double reach = ArsenalConfig.RETARGET_RANGE;
 
@@ -84,11 +86,29 @@ public class HomingBulletEntity extends ProjectileEntity {
 		b.reach = ArsenalConfig.RETARGET_RANGE * (profile.fitted(PartSlot.GUIDE, 2) ? 1.4 : 1) * (b.math ? 1.4 : 1);
 		b.resonance = profile.has(Perk.RELAY_RESONANCE);
 		b.refund = !echo;
-		b.steer = core == CoreType.MAGNET && Targets.metal(target) || profile.fitted(PartSlot.GUIDE, 1) ? 1f : ArsenalConfig.STEER;
+		b.steer = core == CoreType.MAGNET && Targets.metal(target) || profile.fitted(PartSlot.GUIDE, 1) || linked ? 1f : ArsenalConfig.STEER;
 		Vec3d to = b.point(target);
-		b.begin(BezierPath.plan(owner.getWorld(), owner, from, look, to, slot, total, b.pierces > 0), target, to, ArsenalConfig.FLIGHT_BASE + from.distanceTo(to) * ArsenalConfig.FLIGHT_PER_BLOCK * haste);
+		b.begin(BezierPath.plan(owner.getWorld(), owner, from, look, to, slot, total, b.pierces > 0), target, to, ArsenalConfig.FLIGHT_BASE + from.distanceTo(to) * ArsenalConfig.FLIGHT_PER_BLOCK * haste, ArsenalConfig.FLIGHT_MIN, ArsenalConfig.FLIGHT_MAX);
 		owner.getWorld().spawnEntity(b);
 		return b;
+	}
+
+	/** 좌클릭 스마트 탄: 총구에서 곧장 나가 대상의 약점으로 휘어 꽂힌다. 훨씬 빠르다. */
+	public static HomingBulletEntity smart(ServerPlayerEntity owner, LivingEntity target, int slot, ScanMode mode, boolean full, boolean crit, CoreType core, float damage, Profile profile) {
+		HomingBulletEntity b = fire(owner, target, slot, 2, mode, true, full, crit, false, core, damage, 1, profile);
+		b.duration = Math.max(ArsenalConfig.SMART_FLIGHT_MIN, Math.min(ArsenalConfig.SMART_FLIGHT_MAX, Math.round(ArsenalConfig.SMART_BASE + b.getPos().distanceTo(b.aim) * ArsenalConfig.SMART_PER_BLOCK * (profile.fitted(PartSlot.GUIDE, 1) ? 0.8 : 1))));
+		b.dataTracker.set(SEGMENT, b.segment * 256 + (int) b.duration);
+		return b;
+	}
+
+	public HomingBulletEntity worth(float worth) {
+		this.worth = worth;
+		refund = worth > 0;
+		return this;
+	}
+
+	public int span() {
+		return (int) duration;
 	}
 
 	@Override
@@ -150,12 +170,12 @@ public class HomingBulletEntity extends ProjectileEntity {
 	}
 
 	/** 지금 자리에서 새 토막을 시작한다 (서버). */
-	private void begin(BezierPath path, Entity target, Vec3d to, double ticks) {
+	private void begin(BezierPath path, Entity target, Vec3d to, double ticks, int least, int most) {
 		dataTracker.set(LEAD, path.lead().toVector3f());
 		dataTracker.set(TAIL, path.tail().toVector3f());
 		dataTracker.set(AIM, to.subtract(path.from()).toVector3f());
 		dataTracker.set(TARGET, target == null ? -1 : target.getId());
-		int number = segment + 1, span = (int) Math.round(Math.max(ArsenalConfig.FLIGHT_MIN, Math.min(ArsenalConfig.FLIGHT_MAX, ticks)));
+		int number = segment + 1, span = (int) Math.round(Math.max(least, Math.min(most, ticks)));
 		dataTracker.set(SEGMENT, number * 256 + span);
 		adopt();
 	}
@@ -360,7 +380,7 @@ public class HomingBulletEntity extends ProjectileEntity {
 		Vec3d from = getPos(), to = point(target);
 		double d = Math.max(1, from.distanceTo(to));
 		inside = false;
-		begin(new BezierPath(from, out.normalize().multiply(d * 0.42), to.subtract(from).multiply(-0.18)), target, to, ArsenalConfig.FLIGHT_BASE + d * ArsenalConfig.FLIGHT_PER_BLOCK);
+		begin(new BezierPath(from, out.normalize().multiply(d * 0.42), to.subtract(from).multiply(-0.18)), target, to, ArsenalConfig.FLIGHT_BASE + d * ArsenalConfig.FLIGHT_PER_BLOCK, 3, ArsenalConfig.FLIGHT_MAX);
 	}
 
 	/** 살아 있는 대상이나 최근 비콘으로 방향을 돌린다. */
@@ -385,7 +405,7 @@ public class HomingBulletEntity extends ProjectileEntity {
 	/** 쏠 곳이 없어진 탄은 버리지 않고 탄창으로 돌아간다. */
 	private void giveBack(ServerPlayerEntity owner) {
 		if (refund) {
-			Arsenal.refund(owner);
+			Arsenal.refund(owner, worth);
 		}
 		Net.fx(owner, Net.Fx.IMPACT, this, getPos(), 1, 0, getId(), List.of());
 		discard();

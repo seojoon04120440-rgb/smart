@@ -157,6 +157,7 @@ public final class Targets {
 	public static boolean hurt(ServerPlayerEntity player, Entity bullet, Entity target, float amount) {
 		DamageSource source = player.getDamageSources().create(BULLET, bullet, player);
 		Vec3d before = target.getVelocity();
+		amount *= target instanceof PlayerEntity ? ArsenalConfig.PLAYER_DAMAGE : 1f;
 		target.timeUntilRegen = 0;
 		boolean done = target.damage(source, amount);
 		if (done && target instanceof LivingEntity living && living.isAlive()) {

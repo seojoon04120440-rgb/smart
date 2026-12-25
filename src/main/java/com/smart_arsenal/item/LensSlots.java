@@ -8,13 +8,14 @@ import java.util.function.Predicate;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Pair;
 
-/** 렌즈를 어디에 끼웠는가: 왼손 → 머리 칸 → (있으면) Trinkets 칸 순서로 찾는다. */
+/** 렌즈를 어디에 끼웠는가: 왼손 → 머리 칸 → (있으면) Trinkets·Accessories 칸 → 인벤토리 순서로 찾는다. 지니고만 있어도 연결된다. */
 public final class LensSlots {
-	private static Method component, equipped;
-	private static boolean ready;
+	private static Method component, equipped, accessories, worn;
+	private static boolean ready, readyAccessories;
 
 	private LensSlots() {
 	}
@@ -26,7 +27,48 @@ public final class LensSlots {
 			return off;
 		}
 		ItemStack head = entity.getEquippedStack(EquipmentSlot.HEAD);
-		return head.isOf(ModItems.AI_LENS) ? head : trinket(entity);
+		if (head.isOf(ModItems.AI_LENS)) {
+			return head;
+		}
+		ItemStack slot = trinket(entity);
+		slot = slot.isEmpty() ? accessory(entity) : slot;
+		if (slot.isEmpty() && entity instanceof PlayerEntity player) {
+			for (ItemStack stack : player.getInventory().main) {
+				if (stack.isOf(ModItems.AI_LENS)) {
+					return stack;
+				}
+			}
+		}
+		return slot;
+	}
+
+	/** Accessories 도 이름으로만 부른다. */
+	private static ItemStack accessory(LivingEntity entity) {
+		if (!readyAccessories) {
+			readyAccessories = true;
+			if (FabricLoader.getInstance().isModLoaded("accessories")) {
+				try {
+					Class<?> type = Class.forName("io.wispforest.accessories.api.AccessoriesCapability");
+					accessories = type.getMethod("get", LivingEntity.class);
+					worn = type.getMethod("getEquipped", Predicate.class);
+				} catch (ReflectiveOperationException e) {
+					accessories = null;
+				}
+			}
+		}
+		if (accessories == null || worn == null) {
+			return ItemStack.EMPTY;
+		}
+		try {
+			Object found = accessories.invoke(null, entity);
+			Predicate<ItemStack> lens = stack -> stack.isOf(ModItems.AI_LENS);
+			if (found != null && worn.invoke(found, lens) instanceof List<?> list && !list.isEmpty() && list.get(0).getClass().getMethod("stack").invoke(list.get(0)) instanceof ItemStack stack) {
+				return stack;
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			accessories = null;
+		}
+		return ItemStack.EMPTY;
 	}
 
 	/** Trinkets 는 있을 때만 쓴다. 컴파일 의존성을 만들지 않으려고 이름으로 부른다. */

@@ -56,6 +56,8 @@ public class SmartArsenalClient implements ClientModInitializer {
 	private static float nextFire;
 	/** 락온을 시작하겠다고 보냈는가, 우클릭이 한 번 떼어졌는가. */
 	private static boolean aiming, armed = true;
+	/** 서버가 알고 있는 내 화면의 크기. 바뀌면 바로 알린다. */
+	private static float sentX, sentY;
 
 	@Override
 	public void onInitializeClient() {
@@ -172,7 +174,7 @@ public class SmartArsenalClient implements ClientModInitializer {
 			return true;
 		}
 		// 락온한 채 쏜 단발이 서버와 어긋나지 않게, 일제 사격 중에는 기다린다
-		if (!ClientState.locking && !ClientState.LOCKS.isEmpty()) {
+		if (ClientState.busy) {
 			return true;
 		}
 		nextFire = Clock.now() + Arsenal.fireInterval(ClientState.profile);
@@ -256,6 +258,11 @@ public class SmartArsenalClient implements ClientModInitializer {
 			return;
 		}
 		boolean lens = !ClientState.lens().isEmpty();
+		if (held && lens && (Clock.now() % 40 < 1 || Math.abs(Projector.tanX() - sentX) > 0.02f || Math.abs(Projector.tanY() - sentY) > 0.02f)) {
+			sentX = Projector.tanX();
+			sentY = Projector.tanY();
+			lock(Net.LOCK_VIEW);
+		}
 		if (Keys.MENU.pressed() && (held || lens)) {
 			refresh();
 			client.setScreen(new TacticalMenuScreen());
@@ -314,6 +321,6 @@ public class SmartArsenalClient implements ClientModInitializer {
 		Later.clear();
 		aiming = false;
 		armed = true;
-		nextFire = 0;
+		nextFire = sentX = sentY = 0;
 	}
 }

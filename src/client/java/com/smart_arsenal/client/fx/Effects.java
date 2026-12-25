@@ -101,6 +101,12 @@ public final class Effects {
 					sound(end, ModSounds.BULLET_RICOCHET, 0.8f, 1.1f);
 				}
 			}
+			case SMART -> {
+				// 탄은 엔티티의 궤적이 보여 준다. 내 총의 화염은 방아쇠를 당길 때 이미 나왔다
+				if (player != null && !self) {
+					shoot(player, false);
+				}
+			}
 			case SALVO -> {
 				if (self) {
 					ScreenShake.add(0.35f);

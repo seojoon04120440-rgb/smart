@@ -24,10 +24,10 @@ group('core.smart_arsenal.', {'none': ('없음', 'None'), 'shock': ('쇼크', 'S
 group('scan.smart_arsenal.', {'wide_lock': ('광역 락온', 'Wide Lock'), 'weakpoint_crit': ('약점 분석', 'Weak-point Crit'), 'wall_pierce': ('벽 투시', 'Wall Pierce')})
 group('tooltip.smart_arsenal.', {
     'revolver.ammo': ('장전 %s / 6', 'Loaded %s / 6'), 'revolver.core': ('코어: %s', 'Core: %s'),
-    'revolver.how1': ('좌클릭 단발 · 우클릭을 누르고 있다 떼면 유도 사격', 'Left click to fire · hold right click, release for a homing salvo'),
-    'revolver.how2': ('AI 렌즈를 끼면 화면 전체에서 락온됩니다', 'Wear the AI lens to lock on across the whole screen'),
+    'revolver.how1': ('좌클릭: 총알이 알아서 휘어 약점을 맞힙니다 · 우클릭: 화면의 적 모두에게 일제 사격 (길게 누르면 하나에 집중)', 'Left click: rounds curve into weak points on their own · Right click: salvo at every foe on screen (hold to focus one)'),
+    'revolver.how2': ('AI 렌즈가 있으면 조준하지 않아도 됩니다', 'With the AI lens you do not need to aim'),
     'lens.mode': ('스캔 모드: %s', 'Scan mode: %s'), 'lens.heat': ('열 %s%%', 'Heat %s%%'), 'lens.overclock': ('오버클럭 켜짐', 'Overclock on'),
-    'lens.how': ('우클릭으로 눈에 낍니다 (왼손 칸 또는 머리 칸)', 'Right click to put it in (off hand or head slot)'), 'lens.keys': ('V 모드 전환 · 웅크리고 V 오버클럭', 'V to change mode · sneak + V to overclock'),
+    'lens.how': ('우클릭으로 눈에 낍니다. 지니고만 있어도 연결됩니다', 'Right click to put it in. Just carrying it is enough to link'), 'lens.keys': ('V 모드 전환 · 웅크리고 V 오버클럭', 'V to change mode · sneak + V to overclock'),
     'core.none': ('코어를 뺍니다', 'Take the core out'), 'core.shock': ('약점에 맞으면 감전이 최대 3명에게 번지고, 감전된 적은 락온이 오래 갑니다', 'Weak-point hits arc to up to 3 foes; shocked foes stay locked longer'),
     'core.pierce': ('벽과 적을 3번까지 더 꿰뚫습니다', 'Goes through walls and foes 3 more times'), 'core.ricochet': ('벽과 적에게 튕겨 다음 적을 2번까지 쫓습니다', 'Bounces off walls and foes, chasing the next target up to twice'),
     'core.magnet': ('갑옷을 입은 적에게 25% 더 아프고 끝까지 따라갑니다. 드랍도 끌어옵니다', '+25% damage and perfect tracking on armoured foes. Pulls drops in'),
@@ -38,7 +38,7 @@ t('key.categories.smart_arsenal', '스마트 아스널', 'Smart Arsenal')
 group('key.smart_arsenal.', {'scan_mode': ('스캔 모드 (웅크리면 오버클럭)', 'Scan mode (sneak: overclock)'), 'reload': ('장전 (가득 차면 건스핀)', 'Reload (gun spin when full)'), 'core_wheel': ('코어 휠', 'Core wheel'), 'throw_beacon': ('비콘 던지기', 'Throw beacon'),
     'throw_flare': ('플레어 던지기', 'Throw flare'), 'full_sync': ('풀 싱크', 'Full sync'), 'protocol': ('프로토콜 전환', 'Next protocol'), 'menu': ('전술 메뉴', 'Tactical menu')})
 group('menu.smart_arsenal.key.', {'scan_mode': ('스캔 모드', 'Scan mode'), 'reload': ('장전', 'Reload'), 'core_wheel': ('코어 휠', 'Core wheel'), 'throw_beacon': ('비콘', 'Beacon'), 'throw_flare': ('플레어', 'Flare'), 'full_sync': ('풀 싱크', 'Full sync'), 'protocol': ('프로토콜', 'Protocol'), 'menu': ('메뉴', 'Menu')})
-group('hud.smart_arsenal.', {'full_sync': ('[%s] 풀 싱크', '[%s] FULL SYNC'), 'sync_reload': ('[%s] 싱크 리로드', '[%s] SYNC RELOAD')})
+group('hud.smart_arsenal.', {'full_sync': ('[%s] 풀 싱크', '[%s] FULL SYNC'), 'sync_reload': ('[%s] 싱크 리로드', '[%s] SYNC RELOAD'), 'no_lens': ('AI 렌즈가 있으면 자동으로 조준합니다', 'Carry the AI lens to aim automatically'), 'barrage': ('떼면 %s명에게 일제 사격 · 누르고 있으면 집중', 'Release: salvo at %s · Hold: focus one'), 'focus': ('집중 사격 준비', 'FOCUS FIRE READY')})
 group('screen.smart_arsenal.', {'core_wheel': ('코어 휠', 'Core Wheel'), 'core_missing': ('가지고 있지 않은 코어입니다', 'You do not have this core'), 'menu': ('전술 메뉴', 'Tactical Menu')})
 t('command.smart_arsenal.kit', '스마트 아스널 한 벌을 받았습니다', 'Received the full Smart Arsenal kit')
 t('death.attack.smart_arsenal.smart_bullet', '%1$s이(가) %2$s의 스마트 탄에 맞았습니다', "%1$s was solved by %2$s's smart bullet")
@@ -49,11 +49,11 @@ M = 'menu.smart_arsenal.'
 group(M + 'tab.', {'protocol': ('프로토콜', 'PROTOCOL'), 'perks': ('특전', 'PERKS'), 'armory': ('무기고', 'ARMORY'), 'presets': ('프리셋', 'PRESETS'), 'records': ('기록', 'RECORDS'), 'settings': ('설정', 'SETTINGS')})
 group(M + 'protocol.', {
     'none': ('대기 상태', 'Standby'), 'clear': ('프로토콜 끄기', 'Turn protocol off'), 'key': ('[%s] 로 바로 전환', '[%s] to switch anywhere'),
-    'deadeye.role': ('약점 하나를 끝까지', 'One weak point, all rounds'), 'deadeye.1': ('두 명까지만 잡고 한 약점에 겹쳐 락온', 'Two targets, stacked weak-point locks'), 'deadeye.2': ('락온 속도 2배', 'Locks on twice as fast'), 'deadeye.3': ('약점으로 처치하면 탄 1발 회수', 'Weak-point kills refund a round'),
+    'deadeye.role': ('약점 하나를 끝까지', 'One weak point, all rounds'), 'deadeye.1': ('일제 사격이 두 명의 약점에 몰림', 'Salvos pour into two weak points'), 'deadeye.2': ('약점 피해 25% 증가', '+25% weak-point damage'), 'deadeye.3': ('약점으로 처치하면 탄 1발 회수', 'Weak-point kills refund a round'),
     'netrunner.role': ('벽 너머를 먼저 읽는다', 'Read them through walls'), 'netrunner.1': ('벽 투시 핑의 재사용 대기 60% 감소', 'Wall ping recharges 60% faster'), 'netrunner.2': ('벽을 뚫은 탄이 감전과 둔화를 심음', 'Rounds through walls shock and slow'), 'netrunner.3': ('곁의 적 2명까지 함께 표시', 'Also marks two foes nearby'),
     'gunslinger.role': ('쉬지 않고 쏜다', 'Never stop shooting'), 'gunslinger.1': ('연사가 빨라지고 단발의 열 30% 감소', 'Faster fire, 30% less hip heat'), 'gunslinger.2': ('장전 18%, 싱크 장전 28% 단축', 'Reload 18% faster, sync 28%'), 'gunslinger.3': ('벽에 튄 탄이 약점으로 꺾임', 'Wall bounces bend to weak points')})
 PERKS = {
-    'reflex_snap': (('반사 신경', '맞거나 투사체를 격추한 뒤 2초 동안 락온이 한 단계 빨라지고, 첫 락온이 약점을 노립니다.', 'DEADEYE와 함께면 첫 탄이 거의 즉시 잡힙니다.'), ('Reflex Snap', 'For 2 seconds after being hit or shooting a projectile down, locks come faster and the first one aims at the weak point.', 'With DEADEYE the first lock is nearly instant.')),
+    'reflex_snap': (('반사 신경', '맞거나 투사체를 격추한 뒤 2초 동안 화면의 적이 한꺼번에 락온됩니다.', '요격 프로토콜과 함께면 화살을 떨어뜨릴 때마다 깨어납니다.'), ('Reflex Snap', 'For 2 seconds after being hit or shooting a projectile down, everything on screen locks at once.', 'With Intercept Protocol, every arrow you drop wakes it.')),
     'overclock_vent': (('오버클럭 배기', '오버클럭 중에 적을 처치하면 렌즈의 열이 12% 빠집니다.', '터빈 냉각기와 함께면 오버클럭을 오래 유지합니다.'), ('Overclock Vent', 'Kills while overclocked vent 12% lens heat.', 'Pairs with the turbine cooler for long overclocks.')),
     'chain_arc': (('연쇄 전류', '유도탄이 약점에 맞으면 5블록 안의 적 한 명에게 전류가 튑니다.', '쇼크 코어를 끼우면 감전이 한 명 더 번집니다.'), ('Chain Arc', 'Homing weak-point hits arc to one foe within 5 blocks.', 'With the Shock core, the chain reaches one more foe.')),
     'phantom_echo': (('유령 잔상', '3발 이상 일제 사격을 세 번 할 때마다 잔상탄이 한 발 더 나갑니다.', '에코 코어와 겹치면 잔상탄이 최대 3발입니다.'), ('Phantom Echo', 'Every third salvo of 3+ rounds is followed by a phantom round.', 'Stacks with the Echo core, up to 3 phantoms.')),
@@ -61,16 +61,16 @@ PERKS = {
     'mag_pull': (('자기 견인', '처치한 자리의 드랍과 경험치가 끌려옵니다.', '마그넷 코어와 함께면 끌어오는 거리가 늘어납니다.'), ('Mag Pull', 'Drops and experience from your kills drift to you.', 'Reaches further together with the Magnet core.')),
     'relay_resonance': (('중계 공명', '공명 레인을 지난 탄의 피해가 25% 늘고, 비콘이 더 오래 서 있습니다.', '비콘의 싱크 리로드 범위도 3블록 넓어집니다.'), ('Relay Resonance', 'Rounds through a resonance lane deal 25% more, and beacons last longer.', 'Beacon sync reload range grows by 3 blocks.')),
     'intercept_protocol': (('요격 프로토콜', '투사체 격추 판정이 35% 넓어지고, 격추하면 탄 1발이 돌아옵니다.', '격추는 반사 신경도 깨웁니다.'), ('Intercept Protocol', 'Shooting projectiles down is 35% more forgiving and refunds a round.', 'Interceptions also trigger Reflex Snap.')),
-    'quickdraw': (('속사', '꺼낸 뒤 2초 안의 첫 단발은 20% 더 아프고, 첫 락온 두 개는 즉시 잡힙니다.', '다른 무기에서 바꿔 들며 이어 쓰기 좋습니다.'), ('Quickdraw', 'Within 2 seconds of drawing, the first shot hits 20% harder and two locks are instant.', 'Made for swapping in from another weapon.')),
+    'quickdraw': (('속사', '꺼낸 뒤 2초 안의 첫 단발은 20% 더 아프고, 화면의 적이 즉시 락온됩니다.', '다른 무기에서 바꿔 들며 이어 쓰기 좋습니다.'), ('Quickdraw', 'Within 2 seconds of drawing, the first shot hits 20% harder and locks are instant.', 'Made for swapping in from another weapon.')),
     'threat_analysis': (('위협 분석', '위험한 적을 먼저 락온하고, 주황·빨강 등급에게 8% 더 아픕니다. 약점 판정도 넓어집니다.', '렌즈를 끼고 있어야 합니다.'), ('Threat Analysis', 'Locks dangerous foes first and deals 8% more to orange and red. Weak points are easier to hit.', 'Requires the lens.')),
     'coolant_loop': (('냉각 순환', '렌즈에 쌓이는 열이 18% 줄어듭니다.', '터빈 냉각기와 겹칩니다.'), ('Coolant Loop', 'The lens gains 18% less heat.', 'Stacks with the turbine cooler.')),
     'combat_memory': (('전투 기억', '약점 명중과 처치가 이어지면 피해가 3%씩, 최대 15%까지 쌓입니다. 5초가 지나면 사라집니다.', 'GUNSLINGER는 7초 동안 유지합니다.'), ('Combat Memory', 'Weak-point hits and kills add 3% damage each, up to 15%. Fades after 5 seconds.', 'GUNSLINGER keeps it for 7 seconds.'))}
 for k, (ko, en) in PERKS.items():
     for part, a, b in zip(('name', 'text', 'synergy'), ko, en): t(f'{M}perk.{k}.{part}', a, b)
 group(M + 'perk.', {'equip': ('장착', 'EQUIP'), 'remove': ('해제', 'UNEQUIP'), 'full': ('빈 칸 없음', 'NO FREE SLOT'), 'unlock': ('해금 · %s TP', 'UNLOCK · %s TP'), 'locked': ('아래 특전을 먼저 여세요', 'UNLOCK THE ONE BELOW'), 'synergy': ('시너지', 'SYNERGY'), 'slots': ('%s/%s', '%s/%s')})
-P = {'optic': (('조준기', 'Optic'), {'holo': (('홀로', '기본 홀로 조준기입니다.'), ('Holo', 'The standard holo sight.')), 'reflex': (('리플렉스', '첫 락온이 빨라지고 약점 판정이 12% 넓어집니다.'), ('Reflex', 'The first lock comes faster and weak points are 12% wider.')), 'prism': (('프리즘', '락온 거리 8블록, 유도탄 약점 피해 8% 증가. 대신 열이 8% 더 쌓입니다.'), ('Prism', '+8 blocks lock range and +8% homing weak-point damage, but 8% more heat.'))}),
+P = {'optic': (('조준기', 'Optic'), {'holo': (('홀로', '기본 홀로 조준기입니다.'), ('Holo', 'The standard holo sight.')), 'reflex': (('리플렉스', '화면의 적을 한꺼번에 락온하고 약점 판정이 12% 넓어집니다.'), ('Reflex', 'Locks everything on screen at once and weak points are 12% wider.')), 'prism': (('프리즘', '락온 거리 8블록, 유도탄 약점 피해 8% 증가. 대신 열이 8% 더 쌓입니다.'), ('Prism', '+8 blocks lock range and +8% homing weak-point damage, but 8% more heat.'))}),
      'cooler': (('냉각기', 'Cooler'), {'fin': (('방열핀', '기본 방열핀입니다.'), ('Fins', 'Standard heat fins.')), 'cryo': (('크라이오', '렌즈가 40% 빨리 식습니다.'), ('Cryo', 'The lens cools 40% faster.')), 'turbine': (('터빈', '열이 8% 덜 쌓이고, 쏘기를 멈추면 바로 식기 시작합니다.'), ('Turbine', '8% less heat, and cooling starts almost at once.'))}),
-     'guide': (('유도 장치', 'Guidance'), {'single': (('싱글', '기본 유도 장치입니다.'), ('Single', 'Standard guidance.')), 'quad': (('쿼드', '유도탄이 12% 빨라지고 끝까지 따라갑니다.'), ('Quad', 'Homing rounds fly 12% faster and never lose the turn.')), 'array': (('어레이', '락온이 60% 오래 유지되고, 대상을 잃은 탄이 더 멀리서 새 적을 찾습니다.'), ('Array', 'Locks hold 60% longer and stray rounds look further for a new target.'))}),
+     'guide': (('유도 장치', 'Guidance'), {'single': (('싱글', '기본 유도 장치입니다.'), ('Single', 'Standard guidance.')), 'quad': (('쿼드', '스마트 탄이 20%, 일제 사격이 12% 빨라집니다.'), ('Quad', 'Smart rounds fly 20% faster, salvos 12%.')), 'array': (('어레이', '락온이 60% 오래 유지되고, 대상을 잃은 탄이 더 멀리서 새 적을 찾습니다.'), ('Array', 'Locks hold 60% longer and stray rounds look further for a new target.'))}),
      'stabilizer': (('안정기', 'Stabilizer'), {'bare': (('순정', '기본 총구입니다.'), ('Bare', 'The plain muzzle.')), 'compensator': (('보정기', '단발 피해 10% 증가, 반동이 절반으로 줄어듭니다.'), ('Compensator', '+10% hip-fire damage and about half the recoil.')), 'gyro': (('자이로', '연사와 일제 사격의 간격이 한 틱씩 짧아집니다.'), ('Gyro', 'One tick less between shots, both hip and salvo.'))})}
 for s, (names, options) in P.items():
     t(f'{M}part.{s}', *names)
@@ -101,10 +101,11 @@ put(A / 'sounds.json', sounds)
 
 # ---- 데이터
 put(D / 'damage_type/smart_bullet.json', {'message_id': 'smart_arsenal.smart_bullet', 'exhaustion': 0.0, 'scaling': 'when_caused_by_living_non_player'})
-put(R / 'data/minecraft/tags/damage_type/is_projectile.json', {'values': ['smart_arsenal:smart_bullet']})
+# 투사체 피해 태그는 달지 않는다. 달면 엔더맨과 위더가 스마트 탄을 무시한다
 put(D / 'tags/entity_types/metallic.json', {'values': ['minecraft:iron_golem', 'minecraft:vex', 'minecraft:vindicator', 'minecraft:piglin_brute']})
 put(D / 'tags/entity_types/flare_immune.json', {'values': ['minecraft:ender_dragon', 'minecraft:wither', 'minecraft:warden', 'minecraft:elder_guardian']})
 put(R / 'data/trinkets/tags/items/head/face.json', {'values': ['smart_arsenal:ai_lens']})
+put(R / 'data/accessories/tags/item/face.json', {'values': ['smart_arsenal:ai_lens']}); put(R / 'data/accessories/tags/items/face.json', {'values': ['smart_arsenal:ai_lens']})
 put(R / 'data/trinkets/entities/smart_arsenal.json', {'entities': ['player'], 'slots': ['head/face']})
 def shaped(name, rows, key): put(D / f'recipes/{name}.json', {'type': 'minecraft:crafting_shaped', 'category': 'equipment', 'pattern': rows, 'key': {k: {'item': 'minecraft:' + v} for k, v in key.items()}, 'result': {'item': 'smart_arsenal:' + name}})
 shaped('smart_revolver', ['III', 'ARC', ' BL'], dict(I='iron_ingot', A='amethyst_shard', R='redstone_block', C='comparator', B='iron_block', L='leather'))

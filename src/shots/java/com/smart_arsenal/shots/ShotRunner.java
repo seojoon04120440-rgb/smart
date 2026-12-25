@@ -80,8 +80,15 @@ public class ShotRunner implements ClientModInitializer {
 			net.minecraft.client.option.KeyBinding.onKeyPressed(c.options.attackKey.getDefaultKey());
 		});
 		at(217, c -> c.options.attackKey.setPressed(false));
-		at(235, c -> c.options.useKey.setPressed(true));
-		at(245, c -> shot(c, "06_lock_a"));
+		at(222, c -> command(c, "tp @s 0.5 -60 0.5 0 -14"));
+		at(230, c -> {
+			record(14, "05b_curve");
+			c.options.attackKey.setPressed(true);
+		});
+		at(243, c -> c.options.attackKey.setPressed(false));
+		at(246, c -> command(c, "tp @s 0.5 -60 0.5 0 4"));
+		at(250, c -> c.options.useKey.setPressed(true));
+		at(253, c -> shot(c, "06_lock_a"));
 		at(262, c -> shot(c, "06_lock_b"));
 		at(263, c -> {
 			record(26, "07_salvo");

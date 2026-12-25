@@ -65,11 +65,18 @@ public final class Arsenal {
 	static final class Lock {
 		final LivingEntity target;
 		boolean crit, chain, hidden;
+		/** 일제 사격에서 탄약을 쓰는 탄인가. 갈라져 나온 탄은 쓰지 않는다. */
+		boolean costs = true;
 		int lost;
+		double score;
 
 		Lock(LivingEntity target) {
 			this.target = target;
 		}
+	}
+
+	/** 이미 날아가고 있는 피해. 곧 쓰러질 적에게 또 쏘지 않게 한다. */
+	private record Claim(LivingEntity target, float damage, int until) {
 	}
 
 	public static final class State {
@@ -102,6 +109,12 @@ public final class Arsenal {
 		/** 전투 기억: 쌓인 수와 사라지는 때. */
 		int memory, memoryUntil;
 		boolean scanned;
+		/** 우클릭을 누르고 있은 틱, 단발이 향할 다음 대상, 모이면 한 발이 되는 돌아온 탄. */
+		int hold, shots, interceptAt = -10000;
+		LivingEntity next;
+		float returned;
+		int split = 1;
+		final List<Claim> claims = new ArrayList<>();
 
 		State(ServerPlayerEntity player) {
 			this.player = player;
@@ -121,6 +134,14 @@ public final class Arsenal {
 
 		public List<LivingEntity> locked() {
 			return locks.stream().map(l -> l.target).toList();
+		}
+
+		public LivingEntity next() {
+			return next;
+		}
+
+		public LivingEntity pinned() {
+			return pinned;
 		}
 
 		public boolean busy() {
@@ -218,8 +239,13 @@ public final class Arsenal {
 		}
 		if (held) {
 			reloading(player, s, gun);
-			if (s.locking && s.reload == 0) {
+			if (linked(player)) {
+				track(player, s, gun, lens);
+			} else if (s.locking && s.reload == 0) {
 				locking(player, s, gun, lens);
+			} else if (!s.locking) {
+				s.locks.clear();
+				s.next = null;
 			}
 			salvo(player, s, gun, lens);
 		}
@@ -237,7 +263,7 @@ public final class Arsenal {
 		s.locking = false;
 		s.locks.clear();
 		s.queue.clear();
-		s.pinned = s.gaze = null;
+		s.pinned = s.gaze = s.next = null;
 		if (!s.gun.isEmpty()) {
 			RevolverData.reloading(s.gun, false);
 			RevolverData.targets(s.gun, List.of());
@@ -348,6 +374,12 @@ public final class Arsenal {
 		CoreType core = RevolverData.core(gun);
 		Vec3d eye = player.getEyePos(), look = player.getRotationVector(), end = eye.add(look.multiply(ArsenalConfig.HIP_RANGE));
 		BlockHitResult wall = player.getWorld().raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+		LivingEntity smart = linked && intercept(player, eye, wall.getPos(), true, s.profile) == null ? choose(player, s) : null;
+		if (smart != null) {
+			heat(player, s, lens, hipHeat);
+			smart(player, s, lens, smart, mode, core, first);
+			return;
+		}
 		boolean punched = false;
 		if (wall.getType() == HitResult.Type.BLOCK) {
 			end = wall.getPos();
@@ -377,7 +409,7 @@ public final class Arsenal {
 				end = hit.getPos();
 				boolean crit = hit.getEntity() instanceof LivingEntity living && weakHit(living, eye, look, linked, s.profile);
 				result = crit ? 3 : 2;
-				float damage = ArsenalConfig.HIP_DAMAGE * (crit ? ArsenalConfig.CRIT_MULTIPLIER : 1f) * (punched ? ArsenalConfig.PIERCE_DAMAGE : 1f) * power(s, lens, linked, core, hit.getEntity(), (first ? ArsenalConfig.QUICKDRAW_DAMAGE : 1f) * (s.profile.fitted(PartSlot.STABILIZER, 1) ? 1.1f : 1f));
+				float damage = ArsenalConfig.HIP_DAMAGE * (linked ? 1f : ArsenalConfig.SOLO_DAMAGE) * (crit ? ArsenalConfig.CRIT_MULTIPLIER : 1f) * (punched ? ArsenalConfig.PIERCE_DAMAGE : 1f) * power(s, lens, linked, core, hit.getEntity(), (first ? ArsenalConfig.QUICKDRAW_DAMAGE : 1f) * (s.profile.fitted(PartSlot.STABILIZER, 1) ? 1.1f : 1f));
 				strike(player, null, hit.getEntity(), end, damage, crit, core);
 			} else if (slinger && result == 1 && !punched) {
 				// GUNSLINGER: 벽에 튄 단발이 가까운 적의 약점으로 꺾인다. 한 발에 한 번뿐이다
@@ -389,10 +421,121 @@ public final class Arsenal {
 				}
 			}
 		}
-		while (s.locks.size() > capacity(s, gun)) {
+		while (!linked && s.locks.size() > capacity(s, gun)) {
 			s.locks.remove(s.locks.size() - 1);
 		}
 		Net.fx(player, Fx.SHOT, BezierPath.muzzle(eye, look), result, core.ordinal(), linked ? mode.ordinal() : -1, bounce == null ? List.of(end) : List.of(end, bounce));
+	}
+
+	// ---- 스마트 탄 -------------------------------------------------------------------
+
+	/**
+	 * 렌즈가 고르는 단발의 대상. 조준점이 닿은 상대가 있으면 그쪽, 아니면 락온한 적 가운데 화면 중심에 가까운 쪽이다.
+	 * 이미 날아간 탄으로 쓰러질 적은 건너뛴다. 그래서 연달아 쏘면 다음 적으로 알아서 넘어간다.
+	 */
+	private static LivingEntity choose(ServerPlayerEntity player, State s) {
+		int now = now(player);
+		s.claims.removeIf(c -> now > c.until || !c.target.isAlive());
+		Vec3d eye = player.getEyePos(), look = player.getRotationVector(), end = eye.add(look.multiply(ArsenalConfig.HIP_RANGE));
+		HitResult wall = player.getWorld().raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+		EntityHitResult direct = ProjectileUtil.raycast(player, eye, wall.getPos(), new Box(eye, wall.getPos()).expand(1), e -> e.canHit() && e instanceof LivingEntity living && living.isAlive() && Targets.canHurt(player, e), eye.squaredDistanceTo(wall.getPos()) + 0.01);
+		if (direct != null && direct.getEntity() instanceof LivingEntity living && !doomed(s, living)) {
+			return living;
+		}
+		LivingEntity best = null;
+		double least = Double.MAX_VALUE;
+		for (Lock l : s.locks) {
+			if (!l.target.isAlive() || l.target.isRemoved() || l.lost > 0) {
+				continue;
+			}
+			double off = Targets.offCenter(player, WeakPoint.body(l.target), true, s.tanX, s.tanY) - (l.target == s.pinned ? 5 : 0) - (marked(l.target) ? 0.08 : 0) + (l.hidden ? 0.25 : 0);
+			off += l.target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player ? -0.12 : 0;
+			off += s.profile.has(Perk.THREAT_ANALYSIS) ? -0.12 * Threat.of(l.target, player).ordinal() : 0;
+			off += doomed(s, l.target) ? 20 : 0;
+			if (off < least) {
+				least = off;
+				best = l.target;
+			}
+		}
+		if (best != null) {
+			return best;
+		}
+		// 적이 없을 때: 조준점 바로 곁의 가축이나 중립 몹
+		double angle = ArsenalConfig.ASSIST_ANGLE;
+		for (LivingEntity e : player.getWorld().getEntitiesByClass(LivingEntity.class, player.getBoundingBox().expand(40), e -> e.isAlive() && !(e instanceof net.minecraft.entity.player.PlayerEntity) && !(e instanceof net.minecraft.village.Merchant) && !(e instanceof net.minecraft.entity.decoration.ArmorStandEntity) && Targets.canHurt(player, e))) {
+			Vec3d to = WeakPoint.body(e).subtract(eye);
+			double a = Math.toDegrees(Math.acos(MathHelper.clamp(to.normalize().dotProduct(look), -1, 1)));
+			if (a < angle && Targets.visible(player, e)) {
+				angle = a;
+				best = e;
+			}
+		}
+		return best;
+	}
+
+	private static boolean doomed(State s, LivingEntity target) {
+		float coming = 0;
+		for (Claim c : s.claims) {
+			coming += c.target == target ? c.damage : 0;
+		}
+		return coming >= target.getHealth() + target.getAbsorptionAmount();
+	}
+
+	private static void claim(ServerPlayerEntity player, State s, LivingEntity target, float damage, int ticks) {
+		float left = net.minecraft.entity.DamageUtil.getDamageLeft(damage, target.getArmor(), (float) target.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR_TOUGHNESS));
+		s.claims.add(new Claim(target, left * (target instanceof net.minecraft.entity.player.PlayerEntity ? ArsenalConfig.PLAYER_DAMAGE : 1f), now(player) + ticks + 1));
+	}
+
+	/** 약점이 드러나 있거나, 벽째 뚫을 수 있는가. */
+	private static boolean weakOpen(ServerPlayerEntity player, LivingEntity target, ScanMode mode, CoreType core) {
+		return mode == ScanMode.WALL_PIERCE || core == CoreType.PIERCE || Targets.clear(player, player.getEyePos(), WeakPoint.of(target));
+	}
+
+	/** 약점 배율까지 곱한 스마트 탄의 피해 배율. */
+	private static float precise(State s, ScanMode mode, boolean crit) {
+		return (mode == ScanMode.WEAKPOINT_CRIT ? ArsenalConfig.PRECISE_DAMAGE : 1f) * (crit && s.profile.protocol == Protocol.DEADEYE ? ArsenalConfig.DEADEYE_DAMAGE : 1f);
+	}
+
+	private static void smart(ServerPlayerEntity player, State s, ItemStack lens, LivingEntity target, ScanMode mode, CoreType core, boolean first) {
+		boolean crit = weakOpen(player, target, mode, core), full = s.full > 0;
+		float damage = ArsenalConfig.HIP_DAMAGE * precise(s, mode, crit) * power(s, lens, true, core, target, (first ? ArsenalConfig.QUICKDRAW_DAMAGE : 1f) * (s.profile.fitted(PartSlot.STABILIZER, 1) ? 1.1f : 1f));
+		HomingBulletEntity b = HomingBulletEntity.smart(player, target, s.shots++, mode, full, crit, core, damage, s.profile);
+		claim(player, s, target, damage * (crit ? ArsenalConfig.CRIT_MULTIPLIER : 1f), b.span());
+		s.recent.remove(target);
+		s.recent.add(0, target);
+		while (s.recent.size() > 8) {
+			s.recent.remove(s.recent.size() - 1);
+		}
+		Net.fx(player, Fx.SMART, b.getPos(), 0, core.ordinal(), b.getId(), List.of());
+		if (mode == ScanMode.WIDE_LOCK) {
+			// 광역 모드: 작은 탄 하나가 갈라져 다른 적에게도 간다
+			LivingEntity other = null;
+			for (Lock l : s.locks) {
+				if (l.target != target && l.target.isAlive() && l.lost == 0 && !doomed(s, l.target)) {
+					other = l.target;
+					break;
+				}
+			}
+			if (other != null) {
+				boolean weak = weakOpen(player, other, mode, core);
+				float part = damage * ArsenalConfig.WIDE_SIDE_DAMAGE;
+				HomingBulletEntity side = HomingBulletEntity.smart(player, other, s.shots, mode, full, weak, CoreType.NONE, part, s.profile).worth(0);
+				claim(player, s, other, part * (weak ? ArsenalConfig.CRIT_MULTIPLIER : 1f), side.span());
+			}
+		}
+		if (core == CoreType.ECHO && s.shots % 2 == 0) {
+			s.echoes = Math.max(s.echoes, 1);
+			s.echoAt = now(player) + 4;
+		}
+		if (now(player) >= s.interceptAt) {
+			// 다가오는 투사체 하나를 덤으로 떨어뜨린다
+			Vec3d eye = player.getEyePos();
+			for (ProjectileEntity p : player.getWorld().getEntitiesByClass(ProjectileEntity.class, player.getBoundingBox().expand(ArsenalConfig.INTERCEPT_RANGE), p -> incoming(player, p) && Targets.offCenter(player, p.getPos(), true, s.tanX, s.tanY) <= 1 && Targets.clear(player, eye, p.getPos()))) {
+				s.interceptAt = now(player) + ArsenalConfig.AUTO_INTERCEPT;
+				shootDown(player, s, lens, p);
+				break;
+			}
+		}
 	}
 
 	/** 조준선이 약점을 스치는가. */
@@ -414,7 +557,7 @@ public final class Arsenal {
 	}
 
 	public static int fireInterval(Profile p) {
-		return Math.max(3, (p.protocol == Protocol.GUNSLINGER ? ArsenalConfig.GUNSLINGER_FIRE_INTERVAL : ArsenalConfig.FIRE_INTERVAL) - (p.fitted(PartSlot.STABILIZER, 2) ? 1 : 0));
+		return Math.max(2, (p.protocol == Protocol.GUNSLINGER ? ArsenalConfig.GUNSLINGER_FIRE_INTERVAL : ArsenalConfig.FIRE_INTERVAL) - (p.fitted(PartSlot.STABILIZER, 2) ? 1 : 0));
 	}
 
 	private static void spend(State s, ItemStack gun) {
@@ -479,9 +622,10 @@ public final class Arsenal {
 			s.tanX = MathHelper.clamp(tanX, 0.05, 4.5);
 			s.tanY = MathHelper.clamp(tanY, 0.05, 3.0);
 		}
-		if (!SmartRevolverItem.isHeld(player) || player.isSpectator()) {
+		if (kind == Net.LOCK_VIEW || !SmartRevolverItem.isHeld(player) || player.isSpectator()) {
 			return;
 		}
+		boolean linked = linked(player);
 		switch (kind) {
 			case Net.LOCK_START -> {
 				ItemStack gun = player.getMainHandStack();
@@ -489,18 +633,24 @@ public final class Arsenal {
 					return;
 				}
 				s.locking = true;
-				s.locks.clear();
-				s.lockClock = 0;
+				s.hold = 0;
+				if (!linked) {
+					s.locks.clear();
+					s.lockClock = 0;
+				}
 				s.pinned = s.gaze = null;
 				s.gazeTicks = 0;
-				if (linked(player) && LensData.mode(LensSlots.find(player)) == ScanMode.WALL_PIERCE) {
+				if (linked && LensData.mode(LensSlots.find(player)) == ScanMode.WALL_PIERCE) {
 					ping(player, s);
 				}
 			}
 			case Net.LOCK_RELEASE -> release(player, s);
 			default -> {
 				s.locking = false;
-				s.locks.clear();
+				s.pinned = null;
+				if (!linked) {
+					s.locks.clear();
+				}
 				RevolverData.targets(player.getMainHandStack(), List.of());
 			}
 		}
@@ -509,6 +659,60 @@ public final class Arsenal {
 	/** 지금 잡을 수 있는 슬롯 수. */
 	private static int capacity(State s, ItemStack gun) {
 		return s.full > 0 ? ArsenalConfig.FULL_SYNC_SLOTS : RevolverData.ammo(gun);
+	}
+
+	/** 렌즈의 자동 락온: 아무것도 누르지 않아도 화면 안의 적을 모두 잡아 둔다. */
+	private static void track(ServerPlayerEntity player, State s, ItemStack gun, ItemStack lens) {
+		ScanMode mode = LensData.mode(lens);
+		keep(player, s, true, mode);
+		int every = s.full > 0 || LensData.overclock(lens) || s.profile.has(Perk.REFLEX_SNAP) && now(player) - s.reflexAt <= ArsenalConfig.REFLEX_WINDOW || s.quick > 0 && s.profile.has(Perk.QUICKDRAW) ? 1 : ArsenalConfig.AUTO_LOCK_SCAN;
+		if (++s.lockClock >= every) {
+			s.lockClock = 0;
+			int room = every == 1 || s.profile.fitted(PartSlot.OPTIC, 1) ? 99 : ArsenalConfig.AUTO_LOCK_BATCH;
+			for (Targets.Candidate c : Targets.scan(player, s, true, mode)) {
+				Lock lock = s.locks.stream().filter(l -> l.target == c.target()).findFirst().orElse(null);
+				if (lock == null) {
+					if (room <= 0 || s.locks.size() >= ArsenalConfig.AUTO_LOCK_MAX) {
+						continue;
+					}
+					room--;
+					lock = new Lock(c.target());
+					s.locks.add(lock);
+				}
+				lock.crit = c.weak();
+				lock.hidden = !c.seen();
+				lock.chain = marked(c.target());
+				lock.score = c.score();
+			}
+			s.locks.sort((a, b) -> Double.compare(b.score, a.score));
+			s.next = choose(player, s);
+		}
+		if (s.locking) {
+			s.hold++;
+			focus(player, s);
+			if (now(player) % 4 == 0) {
+				RevolverData.targets(gun, s.locks.stream().limit(6).map(l -> l.target.getUuid()).toList());
+			}
+		} else {
+			s.pinned = null;
+		}
+	}
+
+	/** 우클릭을 누르고 있는 동안: 조준점에 가장 가까운 락온 하나가 집중 사격의 대상이다. */
+	private static void focus(ServerPlayerEntity player, State s) {
+		Vec3d eye = player.getEyePos(), look = player.getRotationVector();
+		LivingEntity on = null;
+		double least = ArsenalConfig.FOCUS_ANGLE;
+		for (Lock l : s.locks) {
+			double angle = Math.toDegrees(Math.acos(MathHelper.clamp(WeakPoint.body(l.target).subtract(eye).normalize().dotProduct(look), -1, 1)));
+			// 이미 고른 대상은 조금 더 붙들어 둔다
+			angle -= l.target == s.pinned ? 3 : 0;
+			if (l.lost == 0 && angle < least) {
+				least = angle;
+				on = l.target;
+			}
+		}
+		s.pinned = s.hold >= 3 ? on : null;
 	}
 
 	private static void locking(ServerPlayerEntity player, State s, ItemStack gun, ItemStack lens) {
@@ -548,7 +752,6 @@ public final class Arsenal {
 		lock.chain = marked(next.target());
 		lock.hidden = !next.seen();
 		s.locks.add(lock);
-		heat(player, s, lens, ArsenalConfig.HEAT_LOCK);
 		RevolverData.targets(gun, s.locks.stream().map(l -> l.target.getUuid()).toList());
 	}
 
@@ -644,7 +847,12 @@ public final class Arsenal {
 			return;
 		}
 		s.locking = false;
+		if (linked(player)) {
+			barrage(player, s);
+			return;
+		}
 		ItemStack gun = player.getMainHandStack();
+		s.split = 1;
 		RevolverData.targets(gun, List.of());
 		s.queue.clear();
 		s.recent.clear();
@@ -668,6 +876,75 @@ public final class Arsenal {
 
 	// ---- 일제 사격 -----------------------------------------------------------------
 
+	/**
+	 * 렌즈의 일제 사격. 짧게 누르면 화면의 적 모두에게 나눠 쏘고, 길게 누르면 하나에 집중한다.
+	 * 탄약 한 발이 여러 갈래로 갈라지고, 모두 쓰러뜨릴 만큼 나눠 주고 나면 남은 탄은 아낀다.
+	 */
+	private static void barrage(ServerPlayerEntity player, State s) {
+		ItemStack gun = player.getMainHandStack(), lens = LensSlots.find(player);
+		RevolverData.targets(gun, List.of());
+		ScanMode mode = LensData.mode(lens);
+		CoreType core = RevolverData.core(gun);
+		boolean focus = s.hold >= ArsenalConfig.FOCUS_TICKS && s.pinned != null && s.pinned.isAlive();
+		List<LivingEntity> targets = new ArrayList<>();
+		if (focus) {
+			targets.add(s.pinned);
+		} else {
+			for (Lock l : s.locks) {
+				if (l.target.isAlive() && l.lost <= 4 && (s.profile.protocol != Protocol.DEADEYE || targets.size() < ArsenalConfig.DEADEYE_TARGETS)) {
+					targets.add(l.target);
+				}
+			}
+			if (targets.isEmpty()) {
+				LivingEntity near = choose(player, s);
+				if (near != null) {
+					targets.add(near);
+				}
+			}
+		}
+		s.pinned = null;
+		if (targets.isEmpty()) {
+			return;
+		}
+		s.split = mode == ScanMode.WIDE_LOCK ? ArsenalConfig.SPLIT_WIDE : ArsenalConfig.SPLIT;
+		int most = Math.min(ArsenalConfig.BARRAGE_MAX, capacity(s, gun) * s.split);
+		int[] need = new int[targets.size()];
+		boolean[] weak = new boolean[targets.size()];
+		for (int i = 0; i < need.length; i++) {
+			LivingEntity t = targets.get(i);
+			weak[i] = weakOpen(player, t, mode, core);
+			need[i] = Targets.need(t, ArsenalConfig.HOMING_DAMAGE * precise(s, mode, weak[i]) * power(s, lens, true, core, t, 1f) * (weak[i] ? ArsenalConfig.CRIT_MULTIPLIER : 1f)) + (focus || s.full > 0 ? 1 : 0);
+		}
+		s.queue.clear();
+		s.recent.clear();
+		s.recent.addAll(targets);
+		for (boolean more = true; more && s.queue.size() < most;) {
+			more = false;
+			for (int i = 0; i < need.length && s.queue.size() < most; i++) {
+				if (need[i] > 0) {
+					need[i]--;
+					more = true;
+					Lock l = new Lock(targets.get(i));
+					l.crit = weak[i];
+					l.costs = s.queue.size() % s.split == 0;
+					s.queue.add(l);
+				}
+			}
+		}
+		// 갈라진 탄이 남으면 앞에서부터 덤으로 얹는다
+		for (int i = 0; s.queue.size() % s.split != 0; i++) {
+			Lock l = new Lock(targets.get(i % targets.size()));
+			l.crit = weak[i % targets.size()];
+			l.costs = false;
+			s.queue.add(l);
+		}
+		s.salvo = s.queue.size();
+		s.fired = 0;
+		s.nextShot = now(player);
+		s.salvos++;
+		Net.fx(player, Fx.SALVO, player.getEyePos(), s.salvo, 0, 0, List.of());
+	}
+
 	private static void salvo(ServerPlayerEntity player, State s, ItemStack gun, ItemStack lens) {
 		while (!s.queue.isEmpty() && now(player) >= s.nextShot) {
 			Lock l = s.queue.poll();
@@ -680,23 +957,33 @@ public final class Arsenal {
 					target = Targets.nearest(player, player.getEyePos(), ArsenalConfig.RETARGET_RANGE, e -> Targets.offCenter(player, WeakPoint.body(e), linked, s.tanX, s.tanY) <= 1);
 				}
 				if (target == null) {
+					if (l.costs && s.split > 1) {
+						// 이 탄약에서 갈라질 탄도 함께 거둔다
+						while (!s.queue.isEmpty() && !s.queue.peek().costs) {
+							s.queue.poll();
+						}
+					}
 					continue;
 				}
 			}
-			if (RevolverData.ammo(gun) <= 0 && s.full == 0) {
-				s.queue.clear();
-				break;
+			if (l.costs) {
+				if (RevolverData.ammo(gun) <= 0 && s.full == 0) {
+					s.queue.clear();
+					break;
+				}
+				spend(s, gun);
+				Progress.shot(player, gun);
+				heat(player, s, lens, ArsenalConfig.HEAT_BULLET);
 			}
-			spend(s, gun);
 			CoreType core = RevolverData.core(gun);
 			ScanMode mode = LensData.mode(lens);
 			boolean crit = l.crit;
-			HomingBulletEntity b = HomingBulletEntity.fire(player, target, s.fired, s.salvo, mode, linked, s.full > 0, crit, false, core, ArsenalConfig.HOMING_DAMAGE * power(s, lens, linked, core, target, 1f), (overclock || s.full > 0 ? 0.8 : 1) * (s.profile.fitted(PartSlot.GUIDE, 1) ? 0.88 : 1), s.profile);
-			Progress.shot(player, gun);
-			Net.fx(player, Fx.LAUNCH, b.getPos(), s.fired, core.ordinal(), b.getId(), List.of());
-			heat(player, s, lens, ArsenalConfig.HEAT_BULLET);
+			HomingBulletEntity b = HomingBulletEntity.fire(player, target, s.fired, s.salvo, mode, linked, s.full > 0, crit, false, core, ArsenalConfig.HOMING_DAMAGE * (linked ? precise(s, mode, crit) : 1f) * power(s, lens, linked, core, target, 1f), (overclock || s.full > 0 ? 0.8 : 1) * (s.profile.fitted(PartSlot.GUIDE, 1) ? 0.88 : 1), s.profile).worth(1f / Math.max(1, s.split));
+			if (l.costs) {
+				Net.fx(player, Fx.LAUNCH, b.getPos(), s.fired / Math.max(1, s.split), core.ordinal(), b.getId(), List.of());
+			}
 			s.fired++;
-			s.nextShot = now(player) + (s.full > 0 || s.profile.fitted(PartSlot.STABILIZER, 2) ? 1 : ArsenalConfig.SALVO_GAP);
+			s.nextShot = now(player) + (!s.queue.isEmpty() && !s.queue.peek().costs ? 0 : s.full > 0 || s.profile.fitted(PartSlot.STABILIZER, 2) ? 1 : ArsenalConfig.SALVO_GAP);
 			s.nextFire = now(player) + fireInterval(s.profile);
 			boolean phantom = s.profile.has(Perk.PHANTOM_ECHO) && s.salvo >= 3 && s.salvos % Math.max(1, ArsenalConfig.PHANTOM_EVERY) == 0;
 			if (s.queue.isEmpty() && (core == CoreType.ECHO || phantom)) {
@@ -738,9 +1025,18 @@ public final class Arsenal {
 
 	/** 갈 곳이 없어진 탄 하나가 탄창으로 돌아온다. */
 	public static void refund(ServerPlayerEntity player) {
-		if (SmartRevolverItem.isHeld(player) && state(player).full == 0) {
-			ItemStack gun = player.getMainHandStack();
-			RevolverData.ammo(gun, RevolverData.ammo(gun) + 1);
+		refund(player, 1f);
+	}
+
+	/** 갈라진 탄은 여럿이 모여야 한 발이 된다. */
+	public static void refund(ServerPlayerEntity player, float worth) {
+		State s = state(player);
+		if (SmartRevolverItem.isHeld(player) && s.full == 0) {
+			s.returned += worth;
+			while (s.returned > 0.98f) {
+				s.returned = Math.max(0, s.returned - 1);
+				RevolverData.ammo(player.getMainHandStack(), RevolverData.ammo(player.getMainHandStack()) + 1);
+			}
 		}
 	}
 
@@ -825,7 +1121,7 @@ public final class Arsenal {
 			}
 			stun(next);
 			// 다시 락온하는 중이면 튄 자리마다 슬롯이 바로 열린다
-			if (s.locking && next.isAlive() && s.locks.size() < capacity(s, player.getMainHandStack()) && s.locks.stream().noneMatch(l -> l.target == next)) {
+			if (s.locking && !linked(player) && next.isAlive() && s.locks.size() < capacity(s, player.getMainHandStack()) && s.locks.stream().noneMatch(l -> l.target == next)) {
 				Lock lock = new Lock(next);
 				lock.chain = true;
 				s.locks.add(lock);
@@ -876,7 +1172,10 @@ public final class Arsenal {
 			return;
 		}
 		s.locking = false;
-		s.locks.clear();
+		if (!linked(player)) {
+			s.locks.clear();
+		}
+		s.returned = 0;
 		s.fastReload = canSync(player);
 		s.reloadTotal = s.fastReload ? ArsenalConfig.SYNC_RELOAD_TICKS : ArsenalConfig.RELOAD_TICKS;
 		if (s.profile.protocol == Protocol.GUNSLINGER) {
@@ -1042,7 +1341,7 @@ public final class Arsenal {
 		buf.writeByte(n);
 		for (LivingEntity e : found.subList(0, n)) {
 			buf.writeVarInt(e.getId());
-			buf.writeByte(Threat.of(e, player).ordinal() | (e.distanceTo(player) < 32 && Targets.visible(player, e) ? 4 : 0) | (marked(e) ? 8 : 0));
+			buf.writeByte(Threat.of(e, player).ordinal() | (e.distanceTo(player) < 56 && Targets.visible(player, e) ? 4 : 0) | (marked(e) ? 8 : 0));
 		}
 		Net.scan(player, buf);
 	}
@@ -1058,9 +1357,14 @@ public final class Arsenal {
 		buf.writeBoolean(s.locking);
 		buf.writeBoolean(canSync(player));
 		buf.writeByte(s.memory);
-		buf.writeByte(s.gaze != null && s.pinned != s.gaze ? Math.min(ArsenalConfig.PIN_TICKS, s.gazeTicks) : 0);
+		boolean linked = linked(player);
+		buf.writeByte(linked ? s.locking && s.pinned != null ? Math.min(ArsenalConfig.PIN_TICKS, s.hold * ArsenalConfig.PIN_TICKS / Math.max(1, ArsenalConfig.FOCUS_TICKS)) : 0 : s.gaze != null && s.pinned != s.gaze ? Math.min(ArsenalConfig.PIN_TICKS, s.gazeTicks) : 0);
+		buf.writeBoolean(!s.queue.isEmpty());
+		buf.writeVarInt(linked && s.next != null && s.next.isAlive() ? s.next.getId() + 1 : 0);
 		List<Lock> shown = new ArrayList<>(s.locks);
-		shown.addAll(s.queue);
+		if (!linked) {
+			shown.addAll(s.queue);
+		}
 		buf.writeByte(shown.size());
 		for (Lock l : shown) {
 			buf.writeVarInt(l.target.getId());

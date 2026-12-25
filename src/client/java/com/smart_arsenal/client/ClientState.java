@@ -40,7 +40,10 @@ public final class ClientState {
 
 	public static float heat, shownHeat, sync, shownSync;
 	public static int shutter, full, gaze, memory;
-	public static boolean locking, canSync;
+	public static boolean locking, canSync, busy;
+	/** 단발이 향할 다음 대상의 엔티티 번호. 없으면 -1. */
+	public static int next = -1;
+	public static float nextAt = -10000;
 	public static final List<Lock> LOCKS = new ArrayList<>();
 	/** 둘레의 적: 엔티티 → 위협도(0~3) + 4 보임 + 8 표식. */
 	public static final Map<Integer, Integer> SCAN = new HashMap<>();
@@ -64,7 +67,8 @@ public final class ClientState {
 		SCAN.clear();
 		heat = shownHeat = sync = shownSync = 0;
 		shutter = full = gaze = memory = 0;
-		locking = canSync = false;
+		locking = canSync = busy = false;
+		next = -1;
 		profile = new Profile();
 		bootAt = blinkAt = tintAt = shutAt = modeAt = hitAt = tpAt = syncReadyAt = -10000;
 	}
@@ -152,6 +156,12 @@ public final class ClientState {
 		canSync = buf.readBoolean();
 		memory = buf.readByte();
 		gaze = buf.readByte();
+		busy = buf.readBoolean();
+		int aimed = buf.readVarInt() - 1;
+		if (aimed != next) {
+			next = aimed;
+			nextAt = Clock.now();
+		}
 		int n = buf.readByte(), before = LOCKS.size();
 		boolean pinned = LOCKS.stream().anyMatch(l -> l.is(Net.PINNED));
 		List<Lock> next = new ArrayList<>();
@@ -170,9 +180,9 @@ public final class ClientState {
 		}
 		LOCKS.clear();
 		LOCKS.addAll(next);
-		if (locking && n > before) {
-			// 슬롯이 찰수록 음이 올라간다
-			play(ModSounds.REVOLVER_LOCK_BEEP, 0.55f, (float) Math.pow(2, Math.min(12, n - 1) / 12.0 * 1.6));
+		if ((locking || linked()) && n > before) {
+			// 슬롯이 찰수록 음이 올라간다. 저절로 잡힐 때는 작게 난다
+			play(ModSounds.REVOLVER_LOCK_BEEP, linked() ? 0.28f : 0.55f, (float) Math.pow(2, Math.min(12, n - 1) / 12.0 * 1.6));
 		}
 		if (locking && !pinned && LOCKS.stream().anyMatch(l -> l.is(Net.PINNED))) {
 			play(ModSounds.LOCK_PIN, 0.7f, 1f);

@@ -21,9 +21,11 @@ public final class ArsenalConfig {
 	// ---- 리볼버 ----------------------------------------------------------------
 	public static final int CHAMBERS = 6;
 	/** 단발 간격과 사거리. */
-	public static int FIRE_INTERVAL = 6;
+	public static int FIRE_INTERVAL = 5;
 	public static double HIP_RANGE = 72;
-	public static float HIP_DAMAGE = 8f, HOMING_DAMAGE = 8f, CRIT_MULTIPLIER = 1.75f;
+	public static float HIP_DAMAGE = 13f, HOMING_DAMAGE = 8f, CRIT_MULTIPLIER = 1.75f;
+	/** 렌즈 없이 쏜 단발, 다른 플레이어를 맞혔을 때의 배율. */
+	public static float SOLO_DAMAGE = 0.75f, PLAYER_DAMAGE = 0.5f;
 	/** 약점(머리)으로 쳐 주는 반지름. 렌즈가 있으면 조금 너그럽다. */
 	public static double WEAK_RADIUS = 0.30, WEAK_RADIUS_LINKED = 0.42;
 	/** 장전: 보통과 싱크. LOAD_AT 은 새 탄이 들어가는 진행도. */
@@ -34,9 +36,9 @@ public final class ArsenalConfig {
 	public static double SYNC_BEACON_RANGE = 6;
 
 	// ---- 락온 -------------------------------------------------------------------
-	public static double LINK_RANGE = 40, SOLO_RANGE = 20, PING_RANGE = 28;
+	public static double LINK_RANGE = 64, SOLO_RANGE = 28, PING_RANGE = 40;
 	/** 렌즈가 없을 때의 원뿔 (중심에서 잰 각도). */
-	public static double SOLO_CONE = 18;
+	public static double SOLO_CONE = 24;
 	/** 슬롯 하나를 확정하는 데 걸리는 틱: 렌즈, 렌즈 없음, 오버클럭, 풀 싱크. 약점 모드는 PRECISE 를 더한다. */
 	public static int LOCK_LINKED = 3, LOCK_SOLO = 7, LOCK_OVERCLOCK = 2, LOCK_FULL_SYNC = 1, LOCK_PRECISE = 1;
 	/** 가려지거나 화면 밖으로 나간 대상을 놓치기까지: 보통, 핀, 감전 배율. */
@@ -45,12 +47,28 @@ public final class ArsenalConfig {
 	/** 이 각도 안을 이만큼 바라보면 핀으로 고정된다. */
 	public static double PIN_ANGLE = 3.2;
 	public static int PIN_TICKS = 12;
+	/**
+	 * 렌즈를 끼면 락온은 저절로 된다: 이 간격마다 화면 전체를 훑어, 한 번에 이만큼씩, 최대 이만큼까지 잡는다.
+	 */
+	public static int AUTO_LOCK_SCAN = 2, AUTO_LOCK_BATCH = 4, AUTO_LOCK_MAX = 32;
+	/** 우클릭을 이만큼 누르고 있으면 집중 사격. 조준점에서 이 각도 안의 가장 가까운 대상 하나를 고른다. */
+	public static int FOCUS_TICKS = 7;
+	public static double FOCUS_ANGLE = 30;
+	/** 적이 아닌 상대(가축, 중립 몹)는 조준점 바로 곁에 있을 때만 단발이 휘어 간다. */
+	public static double ASSIST_ANGLE = 5;
+	/** 일제 사격: 탄약 한 발이 갈라지는 수 (광역 / 그 밖의 모드), 한 번에 날릴 수 있는 탄. */
+	public static int SPLIT_WIDE = 3, SPLIT = 2, BARRAGE_MAX = 36;
+	/** 약점 모드의 피해, DEADEYE 의 약점 피해, 광역 모드 단발에 딸려 나가는 작은 탄의 피해. */
+	public static float PRECISE_DAMAGE = 1.4f, DEADEYE_DAMAGE = 1.25f, WIDE_SIDE_DAMAGE = 0.5f;
 	/** 일제 사격에서 탄과 탄 사이. */
 	public static int SALVO_GAP = 2;
 
 	// ---- 유도탄 -----------------------------------------------------------------
 	public static int FLIGHT_MIN = 5, FLIGHT_MAX = 17;
 	public static double FLIGHT_BASE = 3.5, FLIGHT_PER_BLOCK = 0.34;
+	/** 좌클릭 스마트 탄이 닿기까지 걸리는 틱. */
+	public static int SMART_FLIGHT_MIN = 2, SMART_FLIGHT_MAX = 10;
+	public static double SMART_BASE = 1.4, SMART_PER_BLOCK = 0.15;
 	public static float STEER = 0.92f;
 	/** 벽 관통 모드의 기본 관통 수, PIERCE 코어가 더하는 수, 한 번 뚫을 때마다 남는 조향. */
 	public static int WALL_PIERCES = 1, CORE_PIERCES = 3;
@@ -59,7 +77,7 @@ public final class ArsenalConfig {
 	public static double RETARGET_RANGE = 18, RELAY_RANGE = 24;
 
 	// ---- 렌즈 열 -----------------------------------------------------------------
-	public static float HEAT_HIP = 0.018f, HEAT_LOCK = 0.028f, HEAT_BULLET = 0.050f;
+	public static float HEAT_HIP = 0.018f, HEAT_BULLET = 0.045f;
 	public static float HEAT_CRIT = 1.20f, HEAT_WALL = 1.30f, HEAT_OVERCLOCK = 1.75f;
 	/** 마지막으로 달아오른 뒤 이만큼 지나면 식기 시작한다. */
 	public static int COOL_DELAY = 16;
@@ -94,6 +112,8 @@ public final class ArsenalConfig {
 	public static double FLARE_RANGE = 16;
 	/** 접근 투사체를 단발로 격추할 때의 너그러움. */
 	public static double INTERCEPT_LINKED = 0.95, INTERCEPT_SOLO = 0.45, INTERCEPT_RANGE = 34;
+	/** 렌즈가 있으면 단발마다 다가오는 투사체 하나를 덤으로 격추한다. 그 간격. */
+	public static int AUTO_INTERCEPT = 10;
 
 	// ---- 프로토콜 ------------------------------------------------------------------
 	/** DEADEYE: 한 번에 잡는 서로 다른 대상 수, 락온 간격 배율, 약점 처치 때 돌아오는 탄. */
@@ -104,7 +124,7 @@ public final class ArsenalConfig {
 	public static int NETRUNNER_SLOW = 40, NETRUNNER_MARKS = 2;
 	public static double NETRUNNER_MARK_RANGE = 5;
 	/** GUNSLINGER: 연사 간격, 단발 열, 장전 시간, 싱크 장전 시간 배율, 단발 도탄. */
-	public static int GUNSLINGER_FIRE_INTERVAL = 4;
+	public static int GUNSLINGER_FIRE_INTERVAL = 3;
 	public static float GUNSLINGER_HEAT = 0.70f, GUNSLINGER_RELOAD = 0.82f, GUNSLINGER_SYNC_RELOAD = 0.72f, GUNSLINGER_BOUNCE_DAMAGE = 0.60f;
 	public static double GUNSLINGER_BOUNCE_RANGE = 12;
 
@@ -126,7 +146,7 @@ public final class ArsenalConfig {
 	/** 싱크 리로드 점수의 간격. */
 	public static int SYNC_POINT_COOLDOWN = 600;
 
-	private static final int FILE_VERSION = 1;
+	private static final int FILE_VERSION = 2;
 
 	/** 설정 파일을 읽는다. 모르는 이름은 건너뛰고, 빠진 이름은 기본값으로 채워 다시 적는다. */
 	public static void load() {
@@ -135,7 +155,10 @@ public final class ArsenalConfig {
 		try {
 			if (Files.exists(file)) {
 				JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-				if (root.has("values")) {
+				if (!root.has("version") || root.get("version").getAsInt() < FILE_VERSION) {
+					// 전투 방식이 바뀌면 옛 수치는 맞지 않는다. 따로 남겨 두고 새 기본값으로 시작한다
+					Files.copy(file, file.resolveSibling("smart_arsenal.old.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				} else if (root.has("values")) {
 					values = root.getAsJsonObject("values");
 				}
 			}

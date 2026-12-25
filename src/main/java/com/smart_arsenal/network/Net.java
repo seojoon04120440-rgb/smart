@@ -23,7 +23,7 @@ public final class Net {
 	public static final Identifier STATE = SmartArsenal.id("state"), FX = SmartArsenal.id("fx"), PROFILE = SmartArsenal.id("profile"), SCAN = SmartArsenal.id("scan");
 
 	/** LOCK 패킷의 첫 바이트. */
-	public static final int LOCK_START = 0, LOCK_RELEASE = 1, LOCK_CANCEL = 2;
+	public static final int LOCK_START = 0, LOCK_RELEASE = 1, LOCK_CANCEL = 2, LOCK_VIEW = 3;
 
 	/** 락온 하나의 표시. */
 	public static final int PINNED = 1, CRIT = 2, CHAIN = 4, HIDDEN = 8;
@@ -57,7 +57,9 @@ public final class Net {
 		/** 코어 교체. a = 코어 번호. */
 		CORE,
 		/** 프로토콜 바꾸기 (a = 프로토콜). 해금 (a = 0 특전 1 칸 2 부품). TP 얻음 (a = 얻은 수, b = 가진 수). */
-		PROTOCOL, UNLOCK, TP;
+		PROTOCOL, UNLOCK, TP,
+		/** 렌즈가 겨눈 단발. pos = 총구. 탄은 휘어 가는 엔티티로 따로 보인다. */
+		SMART;
 
 		public static Fx byId(int id) {
 			return values()[Math.floorMod(id, values().length)];

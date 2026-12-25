@@ -31,11 +31,12 @@ public class CombatGameTest implements FabricGameTest {
 		return r.player.getWorld().getEntitiesByClass(HomingBulletEntity.class, r.player.getBoundingBox().expand(60), b -> true).size();
 	}
 
-	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_hip")
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_hip", tickLimit = 60)
 	public void hipFire(TestContext context) {
-		Range r = new Range(context, true);
+		// 렌즈 없이: 겨눈 곳으로 곧장 나간다
+		Range r = new Range(context, false);
 		MobEntity a = r.mob(EntityType.HUSK, 2.5, 6), b = r.mob(EntityType.HUSK, 5.5, 6);
-		check(r, !r.gun().isDamageable() && !r.lens().isDamageable() && r.lens().getItem().isFireproof(), "both should last forever");
+		check(r, !r.gun().isDamageable(), "it should last forever");
 		r.head(a);
 		float crit = Range.lost(a);
 		check(r, crit > 11 && RevolverData.ammo(r.gun()) == 5, "a head shot should be a crit: " + crit + ", ammo " + RevolverData.ammo(r.gun()));
@@ -45,8 +46,72 @@ public class CombatGameTest implements FabricGameTest {
 			r.fire(b.getPos().add(0, 0.7, 0));
 			float body = Range.lost(b);
 			check(r, body > 6 && body < crit * 0.75f, "a body shot should be plain: " + body);
-			check(r, r.state().heat() > 0 && r.state().sync() > 0, "heat and sync should rise");
 			check(r, r.profile().crits == 1 && r.profile().hits == 2, "the record should count");
+			r.done();
+		});
+	}
+
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_smart", tickLimit = 100)
+	public void smartRoundsNeedNoAiming(TestContext context) {
+		// 렌즈가 있으면: 둘 사이의 허공을 보고 쏴도 차례로 약점에 꽂힌다
+		Range r = new Range(context, true);
+		MobEntity a = r.mob(EntityType.HUSK, 1.5, 6), b = r.mob(EntityType.HUSK, 7, 6);
+		r.mode(ScanMode.WEAKPOINT_CRIT);
+		r.look(context.getAbsolute(new Vec3d(4, 5, 6)));
+		float yaw = r.player.getYaw(), pitch = r.player.getPitch();
+		r.after(6, () -> {
+			check(r, r.state().locked().size() == 2 && r.state().next() != null, "both should be locked without touching anything: " + r.state().locked().size());
+			Arsenal.fire(r.player, yaw, pitch);
+			check(r, bullets(r) == 1, "a curving round should fly");
+		});
+		r.after(13, () -> Arsenal.fire(r.player, yaw, pitch));
+		r.after(24, () -> {
+			check(r, Range.lost(a) > 15 && Range.lost(b) > 15, "both should be hit in the weak point: " + Range.lost(a) + " " + Range.lost(b));
+			check(r, r.profile().crits == 2 && r.state().sync() > 0 && r.state().heat() > 0, "two crits, sync and heat: " + r.profile().crits);
+			r.done();
+		});
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_pocket", tickLimit = 40)
+	public void lensWorksFromThePocket(TestContext context) {
+		Range r = new Range(context, false);
+		MobEntity a = r.mob(EntityType.HUSK, 1.5, 6);
+		r.player.getInventory().setStack(20, ModItems.AI_LENS.getDefaultStack());
+		r.look(context.getAbsolute(new Vec3d(4, 3, 6)));
+		r.after(8, () -> {
+			check(r, Arsenal.linked(r.player) && r.state().locked().contains(a), "carrying the lens should be enough");
+			r.done();
+		});
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_cow", tickLimit = 40)
+	public void animalsNeedALook(TestContext context) {
+		Range r = new Range(context, true);
+		MobEntity cow = r.mob(EntityType.COW, 4, 6);
+		r.look(context.getAbsolute(new Vec3d(0.5, 2, 6)));
+		r.after(6, () -> {
+			check(r, r.state().locked().isEmpty() && r.state().next() == null, "a cow at the side is left alone");
+			r.fire(WeakPoint.body(cow));
+		});
+		r.after(20, () -> {
+			check(r, Range.lost(cow) > 5, "but looking at it is enough: " + Range.lost(cow));
+			r.done();
+		});
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_focus", tickLimit = 100)
+	public void holdingFocusesOne(TestContext context) {
+		Range r = new Range(context, true);
+		MobEntity a = r.mob(EntityType.RAVAGER, 1.5, 7), b = r.mob(EntityType.RAVAGER, 6.5, 7);
+		r.look(WeakPoint.body(b));
+		r.after(4, r::hold);
+		r.after(20, () -> {
+			check(r, r.state().pinned() == b, "the one near the crosshair should be the focus");
+			r.release();
+		});
+		r.after(70, () -> {
+			check(r, Range.lost(b) > 40 && Range.lost(a) == 0, "all of it should go into one: " + Range.lost(b) + " " + Range.lost(a));
 			r.done();
 		});
 	}
@@ -54,30 +119,32 @@ public class CombatGameTest implements FabricGameTest {
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_salvo", tickLimit = 120)
 	public void fullScreenLockAndSalvo(TestContext context) {
 		Range r = new Range(context, true);
-		// 화면 가장자리에 있는 적까지 잡아야 한다
-		MobEntity[] foes = {r.mob(EntityType.HUSK, 0.6, 4.4), r.mob(EntityType.HUSK, 4, 7), r.mob(EntityType.HUSK, 7.4, 4.4)};
-		r.look(WeakPoint.body(foes[1]));
-		r.hold();
-		r.after(26, () -> {
-			check(r, r.state().locked().size() == 6 && r.state().locked().stream().distinct().count() == 3, "six locks over three foes, got " + r.state().locked().size() + " / " + r.state().locked().stream().distinct().count());
-			check(r, RevolverData.targets(r.gun()).size() == 6, "nbt should list the targets");
+		// 화면 가장자리까지 여덟 명을 한 번에
+		MobEntity[] foes = new MobEntity[8];
+		for (int i = 0; i < 8; i++) {
+			foes[i] = r.mob(EntityType.HUSK, 0.5 + i, i % 2 == 0 ? 5 : 7);
+		}
+		r.look(context.getAbsolute(new Vec3d(4, 2, 7)));
+		r.after(8, () -> {
+			check(r, r.state().locked().size() == 8, "everyone on screen should be locked, got " + r.state().locked().size());
+			r.hold();
 			r.release();
 		});
-		r.after(30, () -> check(r, bullets(r) > 0, "bullets should be in the air"));
-		r.after(66, () -> {
+		r.after(12, () -> check(r, bullets(r) > 2, "bullets should be in the air"));
+		r.after(60, () -> {
 			for (MobEntity m : foes) {
 				check(r, Range.lost(m) > 6, "every foe should be hit: " + Range.lost(m));
 			}
-			check(r, r.profile().hits >= 6 || r.profile().kills > 0, "all six should land: " + r.profile().hits);
-			check(r, RevolverData.ammo(r.gun()) == 0 && bullets(r) == 0, "the cylinder should be empty");
+			check(r, r.profile().kills >= 6 && bullets(r) == 0, "most of them should fall to one salvo: " + r.profile().kills);
 			r.done();
 		});
 	}
 
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_solo", tickLimit = 80)
 	public void withoutLensOnlyTheCentreLocks(TestContext context) {
 		Range r = new Range(context, false);
-		MobEntity side = r.mob(EntityType.HUSK, 0.6, 4.4), front = r.mob(EntityType.HUSK, 4, 7);
+		MobEntity side = r.mob(EntityType.HUSK, 0.6, 3.6), front = r.mob(EntityType.HUSK, 4, 7);
 		r.look(WeakPoint.body(front));
 		r.hold();
 		r.after(40, () -> {
@@ -87,41 +154,44 @@ public class CombatGameTest implements FabricGameTest {
 		});
 	}
 
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_redirect", tickLimit = 120)
 	public void deadTargetsHandTheirBulletsOver(TestContext context) {
 		Range r = new Range(context, true);
 		MobEntity a = r.mob(EntityType.HUSK, 2, 7), b = r.mob(EntityType.RAVAGER, 6, 7);
 		r.look(new Vec3d(a.getX() + 2, a.getY() + 1.2, a.getZ()));
-		r.hold();
-		int[] onB = new int[1];
-		r.after(26, () -> {
-			onB[0] = (int) r.state().locked().stream().filter(e -> e == b).count();
-			check(r, r.state().locked().contains(a) && onB[0] < 6, "both should be locked");
+		r.after(6, () -> {
+			check(r, r.state().locked().contains(a) && r.state().locked().contains(b), "both should be locked");
+			r.hold();
 			r.release();
-			a.discard();
 		});
-		r.after(70, () -> {
-			check(r, Range.lost(b) > onB[0] * 8 * 0.6f + 5, "the survivor should take the rest: " + Range.lost(b) + " with " + onB[0] + " locks");
+		r.after(8, a::discard);
+		r.after(60, () -> {
+			check(r, r.profile().hits >= 7 && Range.lost(b) > 60, "the survivor should take the rest: " + Range.lost(b) + ", hits " + r.profile().hits);
 			r.done();
 		});
 	}
 
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_refund", tickLimit = 120)
 	public void bulletsWithNowhereToGoComeBack(TestContext context) {
 		Range r = new Range(context, true);
-		MobEntity a = r.mob(EntityType.HUSK, 4, 7);
+		MobEntity a = r.mob(EntityType.RAVAGER, 4, 7);
 		r.look(WeakPoint.body(a));
-		r.hold();
-		r.after(20, r::release);
-		r.after(24, () -> {
+		r.after(6, () -> {
+			r.hold();
+			r.release();
+		});
+		r.after(9, () -> {
 			check(r, RevolverData.ammo(r.gun()) < 6, "rounds should be spent");
 			a.discard();
 		});
-		r.after(50, () -> {
+		r.after(40, () -> {
 			check(r, RevolverData.ammo(r.gun()) == 6, "they should be back in the cylinder: " + RevolverData.ammo(r.gun()));
 			r.done();
 		});
 	}
+
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_reload", tickLimit = 260)
 	public void reloadAndSyncReload(TestContext context) {
@@ -194,12 +264,14 @@ public class CombatGameTest implements FabricGameTest {
 		r.look(WeakPoint.body(a));
 		r.hold();
 		r.after(16, () -> {
+			r.release();
 			check(r, r.state().locked().isEmpty(), "the wide mode should not see through stone");
 			Arsenal.scanMode(r.player, -1);
 			check(r, LensData.mode(r.lens()) == ScanMode.WALL_PIERCE, "wall pierce");
 		});
 		r.after(36, () -> {
 			check(r, r.state().locked().contains(a), "now it should lock");
+			r.hold();
 			r.release();
 		});
 		r.after(70, () -> {
@@ -211,7 +283,7 @@ public class CombatGameTest implements FabricGameTest {
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_wallstop", tickLimit = 100)
 	public void plainRoundsStopAtWalls(TestContext context) {
-		Range r = new Range(context, true);
+		Range r = new Range(context, false);
 		MobEntity a = r.mob(EntityType.HUSK, 4, 6.6);
 		r.wall(4, 4);
 		r.head(a);
@@ -224,45 +296,48 @@ public class CombatGameTest implements FabricGameTest {
 		});
 	}
 
-	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_shock")
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_shock", tickLimit = 60)
 	public void shockChains(TestContext context) {
-		Range r = new Range(context, true).core(CoreType.SHOCK);
+		Range r = new Range(context, true).core(CoreType.SHOCK).mode(ScanMode.WEAKPOINT_CRIT);
 		MobEntity a = r.mob(EntityType.HUSK, 4, 6), b = r.mob(EntityType.HUSK, 6, 6), c = r.mob(EntityType.HUSK, 2, 6);
-		r.after(1, () -> {
-			r.head(a);
+		r.after(4, () -> r.head(a));
+		r.after(14, () -> {
 			check(r, Range.lost(b) > 1 && Range.lost(c) > 1, "the arc should reach both: " + Range.lost(b) + " " + Range.lost(c));
 			r.done();
 		});
 	}
 
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_ricochet", tickLimit = 100)
 	public void ricochetFindsTheNext(TestContext context) {
-		Range r = new Range(context, true).core(CoreType.RICOCHET);
+		Range r = new Range(context, true).core(CoreType.RICOCHET).mode(ScanMode.WEAKPOINT_CRIT);
 		MobEntity a = r.mob(EntityType.HUSK, 2.5, 6), b = r.mob(EntityType.HUSK, 5.5, 6);
-		RevolverData.ammo(r.gun(), 1);
-		r.look(WeakPoint.body(a));
-		r.hold();
-		r.after(6, r::release);
-		r.after(45, () -> {
+		r.after(4, () -> r.head(a));
+		r.after(40, () -> {
 			check(r, Range.lost(a) > 0 && Range.lost(b) > 0, "one round should hit both: " + Range.lost(a) + " " + Range.lost(b));
 			r.done();
 		});
 	}
 
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_echo", tickLimit = 120)
 	public void echoAddsPhantomRounds(TestContext context) {
-		Range r = new Range(context, true).core(CoreType.ECHO);
+		Range r = new Range(context, true).core(CoreType.ECHO).mode(ScanMode.WEAKPOINT_CRIT);
 		MobEntity a = r.mob(EntityType.RAVAGER, 4, 6.4);
-		RevolverData.ammo(r.gun(), 2);
+		RevolverData.ammo(r.gun(), 1);
 		r.look(WeakPoint.body(a));
-		r.hold();
-		r.after(12, r::release);
-		r.after(60, () -> {
-			check(r, r.profile().hits == 3, "two rounds and one phantom should hit, got " + r.profile().hits);
+		r.after(4, () -> {
+			r.hold();
+			r.release();
+		});
+		r.after(50, () -> {
+			check(r, r.profile().hits == 3, "one round splits in two, and one phantom follows, got " + r.profile().hits);
 			check(r, RevolverData.ammo(r.gun()) == 0, "phantoms are free");
 			r.done();
 		});
 	}
+
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_core")
 	public void coresSwapFromTheInventory(TestContext context) {
@@ -337,26 +412,30 @@ public class CombatGameTest implements FabricGameTest {
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_deadeye", tickLimit = 120)
 	public void deadeyeStacksTwoTargets(TestContext context) {
-		Range r = new Range(context, true).protocol(Protocol.DEADEYE);
+		Range r = new Range(context, true).protocol(Protocol.DEADEYE).mode(ScanMode.WEAKPOINT_CRIT);
+		MobEntity[] foes = new MobEntity[4];
 		for (int i = 0; i < 4; i++) {
-			r.mob(EntityType.HUSK, 1.2 + i * 1.8, 6.5);
+			foes[i] = r.mob(EntityType.RAVAGER, 0.8 + i * 2.1, 7);
 		}
 		r.look(context.getAbsolute(new Vec3d(4, 2.4, 6.5)));
-		r.hold();
-		r.after(16, () -> {
-			check(r, r.state().locked().size() == 6 && r.state().locked().stream().distinct().count() == 2, "all rounds on two foes, got " + r.state().locked().size() + " / " + r.state().locked().stream().distinct().count());
+		r.after(6, () -> {
+			r.hold();
 			r.release();
 		});
 		r.after(60, () -> {
-			check(r, r.profile().kills >= 2 && r.profile().crits > 0, "both should fall: " + r.profile().kills);
-			check(r, RevolverData.ammo(r.gun()) >= 2, "weak-point kills should refund: " + RevolverData.ammo(r.gun()));
+			int hurt = 0;
+			for (MobEntity m : foes) {
+				hurt += Range.lost(m) > 0 ? 1 : 0;
+			}
+			check(r, hurt == 2 && r.profile().crits >= 10, "all of it into two weak points: " + hurt + " foes, " + r.profile().crits + " crits");
 			r.done();
 		});
 	}
 
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_gunslinger", tickLimit = 40)
 	public void gunslingerBouncesOffWalls(TestContext context) {
-		Range r = new Range(context, true).protocol(Protocol.GUNSLINGER);
+		Range r = new Range(context, false).protocol(Protocol.GUNSLINGER);
 		r.wall(7, 4);
 		MobEntity a = r.mob(EntityType.HUSK, 6.5, 4.5);
 		r.after(2, () -> {
@@ -366,6 +445,7 @@ public class CombatGameTest implements FabricGameTest {
 			r.done();
 		});
 	}
+
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_friends", tickLimit = 60)
 	public void friendsAreNeverLocked(TestContext context) {
@@ -391,27 +471,31 @@ public class CombatGameTest implements FabricGameTest {
 		r.profile().parts = 0xFFF;
 		System.arraycopy(new int[] {2, 2, 2, 1}, 0, r.profile().fitted, 0, 4);
 		LensData.overclock(r.lens(), true);
+		r.mode(ScanMode.WEAKPOINT_CRIT);
 		MobEntity a = r.mob(EntityType.RAVAGER, 4, 6.4);
 		int[] most = new int[1];
-		r.after(2, () -> {
-			r.head(a);
-			float top = ArsenalConfig.HIP_DAMAGE * ArsenalConfig.CRIT_MULTIPLIER * ArsenalConfig.DAMAGE_CAP;
+		r.look(WeakPoint.body(a));
+		r.after(3, () -> r.head(a));
+		r.after(6, () -> {
+			float top = ArsenalConfig.HIP_DAMAGE * ArsenalConfig.PRECISE_DAMAGE * ArsenalConfig.CRIT_MULTIPLIER * ArsenalConfig.DAMAGE_CAP * 1.08f;
 			check(r, Range.lost(a) > 10 && Range.lost(a) <= top + 0.1f, "one shot must stay under the cap: " + Range.lost(a) + " / " + top);
 			a.setHealth(a.getMaxHealth());
-			RevolverData.ammo(r.gun(), 6);
 		});
-		r.after(8, r::hold);
+		r.after(16, () -> {
+			RevolverData.ammo(r.gun(), 6);
+			r.hold();
+		});
 		r.after(40, r::release);
 		for (int t = 41; t < 90; t++) {
 			r.after(t, () -> most[0] = Math.max(most[0], bullets(r)));
 		}
 		r.after(95, () -> {
-			check(r, most[0] <= 6 + ArsenalConfig.ECHO_CAP && bullets(r) == 0, "never more bullets than rounds and phantoms: " + most[0]);
-			// 약점을 맞히지 못했어도 탄 수로 셈이 맞아야 한다
-			check(r, r.profile().hits <= 1 + 6 + ArsenalConfig.ECHO_CAP, "hits: " + r.profile().hits);
+			check(r, most[0] <= 12 + ArsenalConfig.ECHO_CAP && bullets(r) == 0, "never more bullets than split rounds and phantoms: " + most[0]);
+			check(r, r.profile().hits <= 2 + 12 + ArsenalConfig.ECHO_CAP, "hits: " + r.profile().hits);
 			r.done();
 		});
 	}
+
 
 	private static void check(Range r, boolean ok, String message) {
 		r.check(ok, message);

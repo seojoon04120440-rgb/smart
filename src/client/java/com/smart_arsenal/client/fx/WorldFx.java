@@ -270,7 +270,7 @@ public final class WorldFx {
 				it.remove();
 			}
 		}
-		if (!ClientState.locking) {
+		if (!ClientState.locking && ClientState.next < 0) {
 			PREVIEWS.clear();
 		}
 	}
@@ -300,7 +300,7 @@ public final class WorldFx {
 			if (ClientState.linked()) {
 				weakPoints(g, cam, client);
 			}
-			if (ClientState.locking && ClientConfig.INSTANCE.pathPreview) {
+			if ((ClientState.locking || ClientState.linked() && ClientState.next >= 0) && ClientConfig.INSTANCE.pathPreview) {
 				previews(g, cam, client.player);
 			}
 		}
@@ -482,7 +482,8 @@ public final class WorldFx {
 		boolean all = ClientState.mode() == ScanMode.WEAKPOINT_CRIT || ClientState.profile.protocol == Protocol.DEADEYE;
 		float now = Clock.now(), boot = Math.max(0, Math.min(1, (ClientState.bootProgress() - 0.5f) * 3));
 		for (Map.Entry<Integer, Integer> entry : ClientState.SCAN.entrySet()) {
-			boolean crit = ClientState.LOCKS.stream().anyMatch(l -> l.entity == entry.getKey() && l.is(Net.CRIT));
+			boolean crit = ClientState.LOCKS.stream().anyMatch(l -> l.entity == entry.getKey() && l.is(Net.CRIT)), aimed = entry.getKey() == ClientState.next;
+			crit &= aimed || all;
 			if (!crit && !all || (entry.getValue() & 4) == 0 || !(client.world.getEntityById(entry.getKey()) instanceof LivingEntity e) || !e.isAlive()) {
 				continue;
 			}
@@ -517,6 +518,12 @@ public final class WorldFx {
 		Vec3d seen = muzzle(player), eye = player.getCameraPosVec(Clock.delta()), look = player.getRotationVec(Clock.delta());
 		for (int i = 0; i < total; i++) {
 			ClientState.Lock lock = ClientState.LOCKS.get(i);
+			// 평소에는 다음 대상으로 가는 길 하나만, 우클릭 중에는 나눠 쏠 길을 모두 (집중이면 그 하나만) 보인다
+			boolean pin = ClientState.LOCKS.stream().anyMatch(l -> l.is(Net.PINNED));
+			if (ClientState.linked() && (ClientState.locking ? pin && ClientState.gaze >= ArsenalConfig.PIN_TICKS && !lock.is(Net.PINNED) || i >= 12 : lock.entity != ClientState.next)) {
+				continue;
+			}
+			float soft = ClientState.locking ? 1f : 0.45f;
 			Entity e = player.getWorld().getEntityById(lock.entity);
 			if (e == null) {
 				continue;
@@ -524,7 +531,7 @@ public final class WorldFx {
 			Vec3d aim = e.getLerpedPos(Clock.delta()).add(lock.is(Net.CRIT) ? WeakPoint.offset(e) : new Vec3d(0, e.getHeight() * 0.55, 0)), from = BezierPath.muzzle(eye, look);
 			Preview cached = PREVIEWS.get(i);
 			if (cached == null || now - cached.at > 3 + i * 0.3f || now < cached.at) {
-				cached = new Preview(BezierPath.plan(player.getWorld(), player, from, look, aim, i, total, through), now);
+				cached = new Preview(BezierPath.plan(player.getWorld(), player, from, look, aim, ClientState.locking ? i : 0, ClientState.locking ? total : 1, through), now);
 				PREVIEWS.put(i, cached);
 			}
 			BezierPath path = new BezierPath(from, cached.path.lead(), cached.path.tail());
@@ -536,7 +543,7 @@ public final class WorldFx {
 				float t = k / (float) n;
 				Vector3f p = rel(path.at(aim, t).add(shift.multiply((1 - t) * (1 - t))), cam);
 				// 점선이 대상 쪽으로 흐른다. 눈앞에서는 옅게 해 가운데를 가리지 않는다
-				float flow = ((t * 9 - now * 0.16f) % 1 + 1) % 1, a = t > grow ? 0 : (flow < 0.55f ? 0.75f : 0.10f) * Math.min(1, Math.max(0, (t - 0.10f) * 3)) * (0.35f + 0.65f * t);
+				float flow = ((t * 9 - now * 0.16f) % 1 + 1) % 1, a = t > grow ? 0 : (flow < 0.55f ? 0.75f : 0.10f) * Math.min(1, Math.max(0, (t - 0.10f) * 3)) * (0.35f + 0.65f * t) * soft;
 				if (last != null && a > 0.01f) {
 					g.ribbon(last, p, 0.012f + 0.0012f * p.length(), color, a, a);
 				}

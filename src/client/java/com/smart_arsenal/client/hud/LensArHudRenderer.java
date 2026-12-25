@@ -92,11 +92,29 @@ public final class LensArHudRenderer {
 			targets(g, client, player, linked, w, h, linked ? ramp(boot, 0.5f, 0.75f) : 1f, now);
 			reticle(g, client, player, linked, w / 2, h / 2, linked ? boot : 1f, now);
 			panel(g, client, player, linked, w, h, linked ? ramp(boot, 0.7f, 1f) : 0.7f, now);
+			if (linked) {
+				tally(g, w, now, ramp(boot, 0.7f, 1f));
+			} else if (!worn) {
+				g.text(Text.translatable("hud.smart_arsenal.no_lens"), w / 2, h - 74, 0.9f, 0xFFD9A0, 0.55f + 0.35f * MathHelper.sin(now * 0.2f), 1);
+			}
 		}
 		if (worn) {
 			notices(g, w, h, lens, now);
 		}
 		blink(g, w, h, now);
+	}
+
+	/** 위쪽 가운데: 지금 잡고 있는 적의 수. 우클릭 중에는 무엇을 하려는지 알려 준다. */
+	private static void tally(Hud2D g, float w, float now, float alpha) {
+		int n = ClientState.LOCKS.size();
+		if (n == 0 || ClientState.full > 0 && n == 0) {
+			return;
+		}
+		float s = ClientConfig.INSTANCE.hudScale;
+		int color = RevolverDrawer.mix(ClientState.color(0f), WHITE, 0.35f);
+		boolean focus = ClientState.locking && ClientState.gaze >= ArsenalConfig.PIN_TICKS;
+		Text text = ClientState.locking ? Text.translatable(focus ? "hud.smart_arsenal.focus" : "hud.smart_arsenal.barrage", n) : Text.literal("LOCK " + String.format("%02d", n));
+		g.text(ClientState.locking ? text : Hud2D.hud(text), w / 2, 17, 1.05f * s, focus ? WHITE : color, 0.95f * alpha, 1);
 	}
 
 	private static void sway(ClientPlayerEntity player, float now) {
@@ -324,7 +342,7 @@ public final class LensArHudRenderer {
 		boolean ready = ClientState.canSync && ammo < ArsenalConfig.CHAMBERS && reload < 0;
 		for (int i = 0; i < 6; i++) {
 			float from = -52 + i * 17.6f, on = linked ? ramp(boot, 0.68f + i * 0.045f, 0.74f + i * 0.045f) : 1;
-			boolean loaded = i >= 6 - ammo, locked = i >= 6 - ammo && i < 6 - ammo + ClientState.LOCKS.size();
+			boolean loaded = i >= 6 - ammo, locked = i >= 6 - ammo && ClientState.locking && i < 6 - ammo + ClientState.LOCKS.size();
 			if (loaded) {
 				g.arc(cx, cy, r, 2.0f * s, from, from + 14.4f, locked ? WHITE : color, 0.92f * on);
 			} else {
@@ -436,7 +454,8 @@ public final class LensArHudRenderer {
 			boolean crit = lock.is(Net.CRIT), pinned = lock.is(Net.PINNED), hidden = lock.is(Net.HIDDEN);
 			float t = ramp(now - lock.born, 0, 4), grow = (1 - snap(t)) * 22, again = Math.max(0, 1 - (now - newest.born) / 4f) * 3;
 			float x0 = b[0] - grow - again, y0 = b[1] - grow - again, x1 = b[2] + grow + again, y1 = b[3] + grow + again, a = alpha * (0.35f + 0.65f * t);
-			int c = pinned ? WHITE : crit ? GOLD : color;
+			boolean aimed = linked && entry.getKey() == ClientState.next, busyView = slots.size() > 6 && !aimed && !pinned;
+			int c = pinned || aimed ? WHITE : color;
 			float len = Math.min(9, Math.min(x1 - x0, y1 - y0) * 0.30f);
 			// 모서리를 딴 브래킷 넷
 			for (int i = 0; i < 4; i++) {
@@ -446,7 +465,21 @@ public final class LensArHudRenderer {
 					g.line(x + ix * cut, y, x + ix * len, y, 0.7f, c, 0.7f * a);
 					g.line(x, y + iy * cut, x, y + iy * len, 0.7f, c, 0.7f * a);
 				} else {
-					g.path(1.1f, c, 0.95f * a, false, x + ix * len, y, x + ix * cut, y, x, y + iy * cut, x, y + iy * len);
+					g.path(aimed ? 1.8f : 1.1f, c, 0.95f * a, false, x + ix * len, y, x + ix * cut, y, x, y + iy * cut, x, y + iy * len);
+				}
+			}
+			if (aimed) {
+				// 다음 탄이 꽂힐 자리: 약점을 감싸고 도는 고리와, 조준점에서 이어지는 가는 선
+				Projector.Spot spot = Projector.at(e.getLerpedPos(Clock.delta()).add(lock.is(Net.CRIT) ? com.smart_arsenal.combat.WeakPoint.offset(e) : new Vec3d(0, e.getHeight() * 0.55, 0)));
+				if (spot.depth() > 0.1f) {
+					float pop = Math.max(0, 1 - (now - ClientState.nextAt) / 4f), r = Math.max(4.5f, (b[2] - b[0]) * 0.22f) + 10 * pop, turn = now * 5;
+					for (int i = 0; i < 3; i++) {
+						g.arc(spot.x(), spot.y(), r, 1.2f, turn + i * 120, turn + i * 120 + 70, 0xFFB52E, 0.95f * alpha);
+					}
+					float dx = spot.x() - w / 2, dy = spot.y() - h / 2, l = (float) Math.hypot(dx, dy), from = 30 * ClientConfig.INSTANCE.hudScale;
+					if (l > from + r + 6) {
+						g.line(w / 2 + dx / l * from, h / 2 + dy / l * from, spot.x() - dx / l * r, spot.y() - dy / l * r, 0.7f, color, 0.15f * alpha, 0.7f * alpha);
+					}
 				}
 			}
 			if (pinned) {
@@ -465,13 +498,16 @@ public final class LensArHudRenderer {
 				health(g, e, x0, y1 + 2.5f, x1 - x0, threat.color, a);
 				labels.add(new Label(Hud2D.hud(String.format("%.0f/%.0f", e.getHealth(), e.getMaxHealth())), x0, y1 + 5.5f, 0.6f, threat.color, a, 0));
 			}
+			if (busyView) {
+				continue;
+			}
 			StringBuilder number = new StringBuilder();
 			entry.getValue().forEach(i -> number.append(number.isEmpty() ? "" : "\u00B7").append(String.format("%02d", i)));
 			labels.add(new Label(Hud2D.hud(number.toString()), x1 + 3, y0 - 1, 0.75f, c, a, 0));
 			labels.add(new Label(Hud2D.hud(String.format("%.1fm", e.distanceTo(player))), x1 + 3, y0 + 6, 0.6f, color, 0.8f * a, 0));
-			String tag = pinned ? "PIN" : lock.is(Net.CHAIN) ? "CHAIN" : crit ? "CRIT" : hidden ? "WALL" : null;
+			String tag = pinned ? "FOCUS" : aimed && crit ? "CRIT" : lock.is(Net.CHAIN) ? "CHAIN" : hidden ? "WALL" : null;
 			if (tag != null) {
-				labels.add(new Label(Hud2D.hud(tag), x1 + 3, y0 + 12, 0.6f, pinned ? WHITE : lock.is(Net.CHAIN) ? 0x62B4FF : c, a, 0));
+				labels.add(new Label(Hud2D.hud(tag), x1 + 3, y0 + 12, 0.7f, pinned ? WHITE : lock.is(Net.CHAIN) ? 0x62B4FF : c, a, 0));
 			}
 		}
 		if (ClientState.gaze > 1 && ClientState.locking) {
