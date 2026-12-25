@@ -109,6 +109,10 @@ public class HomingBulletEntity extends ProjectileEntity {
 	}
 
 	/** 첫 토막의 궤적은 효과 패킷이 이미 그렸다. 탄이 두세 틱 만에 닿아서, 엔티티만 보고는 그릴 틈이 없다. */
+	public boolean smart() {
+		return flag(SMART);
+	}
+
 	public boolean drawn() {
 		return flag(SMART) && segment == 0;
 	}

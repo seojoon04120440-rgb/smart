@@ -543,7 +543,7 @@ public final class WorldFx {
 			ClientState.Lock lock = ClientState.LOCKS.get(i);
 			// 평소에는 다음 대상으로 가는 길 하나만, 우클릭 중에는 나눠 쏠 길을 모두 (집중이면 그 하나만) 보인다
 			boolean pin = ClientState.LOCKS.stream().anyMatch(l -> l.is(Net.PINNED));
-			if (ClientState.linked() && (ClientState.locking ? pin && ClientState.gaze >= ArsenalConfig.PIN_TICKS && !lock.is(Net.PINNED) || i >= 12 : lock.entity != ClientState.next)) {
+			if (ClientState.linked() && (ClientState.locking ? pin && ClientState.gaze >= ArsenalConfig.PIN_TICKS && !lock.is(Net.PINNED) || i >= 16 || lock.marks == 0 && ClientState.full == 0 && ClientState.LOCKS.stream().anyMatch(l -> l.marks > 0) : lock.entity != ClientState.next)) {
 				continue;
 			}
 			float soft = ClientState.locking ? 1f : 0.45f;

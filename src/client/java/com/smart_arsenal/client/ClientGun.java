@@ -107,6 +107,16 @@ public final class ClientGun {
 		ejected = inserted = snapped = opened = false;
 	}
 
+	/** 완벽한 장전: 남은 동작을 단숨에 끝낸다. */
+	public void finish(float ticks) {
+		if (reloading()) {
+			float p = Math.max(elapsed / duration, GunMotions.INSERTED);
+			duration = ticks / Math.max(0.05f, 1 - p);
+			elapsed = duration * p;
+			glow = 1;
+		}
+	}
+
 	public void link() {
 		if (!reloading()) {
 			play(GunMotions.LINK, GunMotions.LINK.ticks, 1.5f);
@@ -309,7 +319,7 @@ public final class ClientGun {
 
 		// 반동: 쏜 순간 빠르게 튀고 천천히 돌아온다
 		float since = now - punchAt, k = since < 0 || since > 40 ? 0 : punch * (1 - (float) Math.exp(-since * 2.2f)) * (float) Math.exp(-since * 0.30f);
-		hands.add(GPITCH, 19 * k).add(GZ, 0.070f * k).add(GY, 0.016f * k).add(GROLL, -4 * k);
+		hands.add(GPITCH, 25 * k).add(GZ, 0.095f * k).add(GY, 0.016f * k).add(GROLL, -4 * k);
 		body.add(GPITCH, 24 * k).add(GZ, 1.4f * k).add(GY, 0.8f * k).add(TORSO_PITCH, -0.05f * k);
 		if (self) {
 			// 고개를 돌리면 총이 살짝 늦게 따라온다

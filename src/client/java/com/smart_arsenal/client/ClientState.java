@@ -24,7 +24,7 @@ public final class ClientState {
 	/** 락온 하나. born = 잡힌 시각, 화면 연출에 쓴다. */
 	public static final class Lock {
 		public final int entity;
-		public int flags;
+		public int flags, marks;
 		public final float born;
 
 		Lock(int entity, int flags, float born) {
@@ -39,7 +39,7 @@ public final class ClientState {
 	}
 
 	public static float heat, shownHeat, sync, shownSync;
-	public static int shutter, full, gaze, memory;
+	public static int shutter, full, gaze, memory, hot;
 	public static boolean locking, canSync, busy;
 	/** 단발이 향할 다음 대상의 엔티티 번호. 없으면 -1. */
 	public static int next = -1;
@@ -157,6 +157,7 @@ public final class ClientState {
 		memory = buf.readByte();
 		gaze = buf.readByte();
 		busy = buf.readBoolean();
+		hot = buf.readByte();
 		int aimed = buf.readVarInt() - 1;
 		if (aimed != next) {
 			next = aimed;
@@ -167,7 +168,7 @@ public final class ClientState {
 		List<Lock> next = new ArrayList<>();
 		List<Lock> old = new ArrayList<>(LOCKS);
 		for (int i = 0; i < n; i++) {
-			int entity = buf.readVarInt(), flags = buf.readByte();
+			int entity = buf.readVarInt(), flags = buf.readByte(), marks = buf.readByte();
 			// 이미 있던 락온은 태어난 시각을 이어받아 브래킷이 다시 튀지 않게 한다
 			Lock same = old.stream().filter(l -> l.entity == entity).findFirst().orElse(null);
 			if (same != null) {
@@ -177,6 +178,7 @@ public final class ClientState {
 			} else {
 				next.add(new Lock(entity, flags, Clock.now()));
 			}
+			next.get(next.size() - 1).marks = marks;
 		}
 		LOCKS.clear();
 		LOCKS.addAll(next);

@@ -155,6 +155,11 @@ public final class Targets {
 
 	/** 여러 발이 겹쳐도 모두 들어가고, 멀리 튕겨 나가지 않는다. */
 	public static boolean hurt(ServerPlayerEntity player, Entity bullet, Entity target, float amount) {
+		return hurt(player, bullet, target, amount, 0.10);
+	}
+
+	/** @param shove 움찔하며 밀리는 세기 */
+	public static boolean hurt(ServerPlayerEntity player, Entity bullet, Entity target, float amount, double shove) {
 		DamageSource source = player.getDamageSources().create(BULLET, bullet, player);
 		Vec3d before = target.getVelocity();
 		amount *= target instanceof PlayerEntity ? ArsenalConfig.PLAYER_DAMAGE : 1f;
@@ -162,7 +167,7 @@ public final class Targets {
 		boolean done = target.damage(source, amount);
 		if (done && target instanceof LivingEntity living && living.isAlive()) {
 			Vec3d push = target.getPos().subtract(player.getPos()).multiply(1, 0, 1);
-			push = push.lengthSquared() < 1.0e-4 ? Vec3d.ZERO : push.normalize().multiply(0.10 * (1 - living.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE)));
+			push = push.lengthSquared() < 1.0e-4 ? Vec3d.ZERO : push.normalize().multiply(shove * (1 - living.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE)));
 			target.setVelocity(before.add(push));
 			target.velocityModified = true;
 		}

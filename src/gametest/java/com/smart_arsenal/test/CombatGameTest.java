@@ -53,22 +53,26 @@ public class CombatGameTest implements FabricGameTest {
 
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_smart", tickLimit = 100)
-	public void smartRoundsNeedNoAiming(TestContext context) {
-		// 렌즈가 있으면: 둘 사이의 허공을 보고 쏴도 차례로 약점에 꽂힌다
+	public void smartRoundsCurveNearTheCrosshair(TestContext context) {
+		// 조준점 둘레에서만 휘고, 약점은 그 근처를 겨눠야 맞는다
 		Range r = new Range(context, true);
-		MobEntity a = r.mob(EntityType.HUSK, 1.5, 6), b = r.mob(EntityType.HUSK, 7, 6);
-		r.mode(ScanMode.WEAKPOINT_CRIT);
-		r.look(context.getAbsolute(new Vec3d(4, 5, 6)));
-		float yaw = r.player.getYaw(), pitch = r.player.getPitch();
+		MobEntity a = r.mob(EntityType.RAVAGER, 4, 7);
+		Vec3d weak = WeakPoint.of(a), wide = a.getPos().add(2.2, 1.0, 0);
+		r.look(a.getPos().add(9, 1, 0));
 		r.after(6, () -> {
-			check(r, r.state().locked().size() == 2 && r.state().next() != null, "both should be locked without touching anything: " + r.state().locked().size());
-			Arsenal.fire(r.player, yaw, pitch);
-			check(r, bullets(r) == 1, "a curving round should fly");
+			check(r, r.state().locked().contains(a) && r.state().next() == null, "locked, but too far from the crosshair to curve");
+			r.fire(a.getPos().add(9, 1, 0));
 		});
-		r.after(13, () -> Arsenal.fire(r.player, yaw, pitch));
+		r.after(14, () -> {
+			check(r, Range.lost(a) == 0, "a careless shot should miss: " + Range.lost(a));
+			r.fire(wide);
+		});
 		r.after(24, () -> {
-			check(r, Range.lost(a) > 15 && Range.lost(b) > 15, "both should be hit in the weak point: " + Range.lost(a) + " " + Range.lost(b));
-			check(r, r.profile().crits == 2 && r.state().sync() > 0 && r.state().heat() > 0, "two crits, sync and heat: " + r.profile().crits);
+			check(r, Range.lost(a) > 5 && r.profile().crits == 0 && r.state().marks(a) == 1, "near the body it curves in: " + Range.lost(a) + ", marks " + r.state().marks(a));
+			r.fire(weak);
+		});
+		r.after(34, () -> {
+			check(r, r.profile().crits == 1 && r.state().marks(a) == 3, "aiming at the head pays double: " + r.state().marks(a));
 			r.done();
 		});
 	}
@@ -102,40 +106,37 @@ public class CombatGameTest implements FabricGameTest {
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_focus", tickLimit = 100)
 	public void holdingFocusesOne(TestContext context) {
-		Range r = new Range(context, true);
+		Range r = new Range(context, true).mode(ScanMode.WEAKPOINT_CRIT);
 		MobEntity a = r.mob(EntityType.RAVAGER, 1.5, 7), b = r.mob(EntityType.RAVAGER, 6.5, 7);
-		r.look(WeakPoint.body(b));
-		r.after(4, r::hold);
-		r.after(20, () -> {
+		r.after(4, () -> r.head(a));
+		r.after(12, () -> r.head(b));
+		r.after(20, r::hold);
+		r.after(34, () -> {
 			check(r, r.state().pinned() == b, "the one near the crosshair should be the focus");
 			r.release();
-		});
-		r.after(70, () -> {
-			check(r, Range.lost(b) > 60 && Range.lost(a) < Range.lost(b) * 0.4f, "nearly all of it should go into one: " + Range.lost(b) + " " + Range.lost(a));
+			check(r, r.state().marks(b) == 0 && r.state().marks(a) == 2, "only its marks should go");
 			r.done();
 		});
 	}
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_salvo", tickLimit = 120)
-	public void fullScreenLockAndSalvo(TestContext context) {
+	public void marksDetonate(TestContext context) {
 		Range r = new Range(context, true);
-		// 화면 가장자리까지 여덟 명을 한 번에
-		MobEntity[] foes = new MobEntity[8];
-		for (int i = 0; i < 8; i++) {
-			foes[i] = r.mob(EntityType.HUSK, 0.5 + i, i % 2 == 0 ? 5 : 7);
-		}
-		r.look(context.getAbsolute(new Vec3d(4, 2, 7)));
-		r.after(8, () -> {
-			check(r, r.state().locked().size() == 8, "everyone on screen should be locked, got " + r.state().locked().size());
+		MobEntity a = r.mob(EntityType.RAVAGER, 1.5, 7), b = r.mob(EntityType.RAVAGER, 6.5, 7);
+		r.after(4, () -> r.head(a));
+		r.after(12, () -> r.head(b));
+		float[] before = new float[1];
+		r.after(20, () -> {
+			// 광역 모드는 곁의 적에게도 하나씩 번진다
+			check(r, r.state().marks(a) == 3 && r.state().marks(b) == 3 && RevolverData.ammo(r.gun()) == 4, "marks: " + r.state().marks(a) + " " + r.state().marks(b));
+			before[0] = Range.lost(a) + Range.lost(b);
 			r.hold();
 			r.release();
 		});
-		r.after(12, () -> check(r, bullets(r) > 2, "bullets should be in the air"));
 		r.after(60, () -> {
-			for (MobEntity m : foes) {
-				check(r, Range.lost(m) > 6, "every foe should be hit: " + Range.lost(m));
-			}
-			check(r, r.profile().kills >= 6 && bullets(r) == 0, "most of them should fall to one salvo: " + r.profile().kills);
+			float burst = Range.lost(a) + Range.lost(b) - before[0];
+			check(r, r.profile().hits == 8 && burst > 14 && burst < 20 && RevolverData.ammo(r.gun()) == 4, "six marks, six free missiles: hits " + r.profile().hits + ", damage " + burst);
+			check(r, r.state().marks(a) == 0, "marks are spent");
 			r.done();
 		});
 	}
@@ -167,7 +168,7 @@ public class CombatGameTest implements FabricGameTest {
 		});
 		r.after(8, a::discard);
 		r.after(60, () -> {
-			check(r, r.profile().hits >= 7 && Range.lost(b) > 60, "the survivor should take the rest: " + Range.lost(b) + ", hits " + r.profile().hits);
+			check(r, r.profile().hits >= 3 && Range.lost(b) > 10, "the survivor should take the rest: " + Range.lost(b) + ", hits " + r.profile().hits);
 			r.done();
 		});
 	}
@@ -199,19 +200,34 @@ public class CombatGameTest implements FabricGameTest {
 		RevolverData.ammo(r.gun(), 0);
 		Arsenal.reload(r.player);
 		check(r, RevolverData.reloading(r.gun()) && !r.state().fastReload(), "a normal reload should start");
-		r.after(12, () -> check(r, RevolverData.ammo(r.gun()) == 0, "not loaded yet"));
+		r.after(6, () -> {
+			Arsenal.reload(r.player);
+			check(r, RevolverData.ammo(r.gun()) == 0 && r.state().hot() == 0, "too early does nothing");
+		});
+		r.after(17, () -> {
+			Arsenal.reload(r.player);
+			check(r, RevolverData.ammo(r.gun()) == 0, "one try per reload");
+		});
 		r.after(ArsenalConfig.RELOAD_TICKS + 2, () -> {
 			check(r, RevolverData.ammo(r.gun()) == 6 && !RevolverData.reloading(r.gun()), "it should be loaded");
-			RevolverData.ammo(r.gun(), 2);
+			RevolverData.ammo(r.gun(), 0);
+			Arsenal.reload(r.player);
+		});
+		r.after(ArsenalConfig.RELOAD_TICKS + 2 + 17, () -> {
+			Arsenal.reload(r.player);
+			check(r, RevolverData.ammo(r.gun()) == 6 && r.state().hot() == 6, "in the golden window it should finish at once");
 		});
 		// 막 접속한 플레이어는 60틱 동안 다치지 않는다
-		r.after(70, () -> r.player.damage(r.player.getDamageSources().generic(), 2f));
-		r.after(74, () -> {
+		r.after(80, () -> {
+			RevolverData.ammo(r.gun(), 2);
+			r.player.damage(r.player.getDamageSources().generic(), 2f);
+		});
+		r.after(84, () -> {
 			check(r, Arsenal.canSync(r.player), "a fresh wound should open the sync window");
 			Arsenal.reload(r.player);
 			check(r, r.state().fastReload(), "it should be a sync reload");
 		});
-		r.after(74 + ArsenalConfig.SYNC_RELOAD_TICKS + 2, () -> {
+		r.after(84 + ArsenalConfig.SYNC_RELOAD_TICKS + 2, () -> {
 			check(r, RevolverData.ammo(r.gun()) == 6 && r.profile().syncReloads == 1, "the sync reload should be quick");
 			r.done();
 		});
@@ -332,7 +348,7 @@ public class CombatGameTest implements FabricGameTest {
 			r.release();
 		});
 		r.after(50, () -> {
-			check(r, r.profile().hits == 3, "one round splits in two, and one phantom follows, got " + r.profile().hits);
+			check(r, r.profile().hits == 2, "one round and one phantom, got " + r.profile().hits);
 			check(r, RevolverData.ammo(r.gun()) == 0, "phantoms are free");
 			r.done();
 		});
@@ -411,23 +427,14 @@ public class CombatGameTest implements FabricGameTest {
 	}
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "a_deadeye", tickLimit = 120)
-	public void deadeyeStacksTwoTargets(TestContext context) {
+	public void deadeyeFillsTheStack(TestContext context) {
 		Range r = new Range(context, true).protocol(Protocol.DEADEYE).mode(ScanMode.WEAKPOINT_CRIT);
-		MobEntity[] foes = new MobEntity[4];
+		MobEntity a = r.mob(EntityType.RAVAGER, 4, 7);
 		for (int i = 0; i < 4; i++) {
-			foes[i] = r.mob(EntityType.RAVAGER, 0.8 + i * 2.1, 7);
+			r.after(4 + i * 8, () -> r.head(a));
 		}
-		r.look(context.getAbsolute(new Vec3d(4, 2.4, 6.5)));
-		r.after(6, () -> {
-			r.hold();
-			r.release();
-		});
-		r.after(60, () -> {
-			int hurt = 0;
-			for (MobEntity m : foes) {
-				hurt += Range.lost(m) > 0 ? 1 : 0;
-			}
-			check(r, hurt == 2 && r.profile().crits >= 10, "all of it into two weak points: " + hurt + " foes, " + r.profile().crits + " crits");
+		r.after(38, () -> {
+			check(r, r.state().marks(a) == ArsenalConfig.MARK_MAX, "four weak points should fill the stack: " + r.state().marks(a));
 			r.done();
 		});
 	}
@@ -477,7 +484,7 @@ public class CombatGameTest implements FabricGameTest {
 		r.look(WeakPoint.body(a));
 		r.after(3, () -> r.head(a));
 		r.after(6, () -> {
-			float top = ArsenalConfig.HIP_DAMAGE * ArsenalConfig.PRECISE_DAMAGE * ArsenalConfig.CRIT_MULTIPLIER * ArsenalConfig.DAMAGE_CAP * 1.08f;
+			float top = ArsenalConfig.HIP_DAMAGE * ArsenalConfig.PRECISE_DAMAGE * ArsenalConfig.CRIT_MULTIPLIER * ArsenalConfig.DAMAGE_CAP * 1.08f * 1.05f;
 			check(r, Range.lost(a) > 10 && Range.lost(a) <= top + 0.1f, "one shot must stay under the cap: " + Range.lost(a) + " / " + top);
 			a.setHealth(a.getMaxHealth());
 		});

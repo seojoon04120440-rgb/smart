@@ -24,8 +24,8 @@ group('core.smart_arsenal.', {'none': ('없음', 'None'), 'shock': ('쇼크', 'S
 group('scan.smart_arsenal.', {'wide_lock': ('광역 락온', 'Wide Lock'), 'weakpoint_crit': ('약점 분석', 'Weak-point Crit'), 'wall_pierce': ('벽 투시', 'Wall Pierce')})
 group('tooltip.smart_arsenal.', {
     'revolver.ammo': ('장전 %s / 6', 'Loaded %s / 6'), 'revolver.core': ('코어: %s', 'Core: %s'),
-    'revolver.how1': ('좌클릭: 총알이 알아서 휘어 약점을 맞힙니다 · 우클릭: 화면의 적 모두에게 일제 사격 (길게 누르면 하나에 집중)', 'Left click: rounds curve into weak points on their own · Right click: salvo at every foe on screen (hold to focus one)'),
-    'revolver.how2': ('AI 렌즈가 있으면 조준하지 않아도 됩니다', 'With the AI lens you do not need to aim'),
+    'revolver.how1': ('좌클릭: 맞힐 때마다 표식 +1, 약점은 +2 · 우클릭: 쌓은 표식을 모두 터뜨리기', 'Left click: each hit adds a mark, weak points add two · Right click: detonate every mark'),
+    'revolver.how2': ('AI 렌즈가 있으면 조준점 둘레의 적에게 탄이 휩니다', 'With the AI lens, rounds curve to foes near the crosshair'),
     'lens.mode': ('스캔 모드: %s', 'Scan mode: %s'), 'lens.heat': ('열 %s%%', 'Heat %s%%'), 'lens.overclock': ('오버클럭 켜짐', 'Overclock on'),
     'lens.how': ('우클릭으로 눈에 낍니다. 지니고만 있어도 연결됩니다', 'Right click to put it in. Just carrying it is enough to link'), 'lens.keys': ('V 모드 전환 · 웅크리고 V 오버클럭', 'V to change mode · sneak + V to overclock'),
     'core.none': ('코어를 뺍니다', 'Take the core out'), 'core.shock': ('약점에 맞으면 감전이 최대 3명에게 번지고, 감전된 적은 락온이 오래 갑니다', 'Weak-point hits arc to up to 3 foes; shocked foes stay locked longer'),
@@ -38,7 +38,7 @@ t('key.categories.smart_arsenal', '스마트 아스널', 'Smart Arsenal')
 group('key.smart_arsenal.', {'scan_mode': ('스캔 모드 (웅크리면 오버클럭)', 'Scan mode (sneak: overclock)'), 'reload': ('장전 (가득 차면 건스핀)', 'Reload (gun spin when full)'), 'core_wheel': ('코어 휠', 'Core wheel'), 'throw_beacon': ('비콘 던지기', 'Throw beacon'),
     'throw_flare': ('플레어 던지기', 'Throw flare'), 'full_sync': ('풀 싱크', 'Full sync'), 'protocol': ('프로토콜 전환', 'Next protocol'), 'menu': ('전술 메뉴', 'Tactical menu')})
 group('menu.smart_arsenal.key.', {'scan_mode': ('스캔 모드', 'Scan mode'), 'reload': ('장전', 'Reload'), 'core_wheel': ('코어 휠', 'Core wheel'), 'throw_beacon': ('비콘', 'Beacon'), 'throw_flare': ('플레어', 'Flare'), 'full_sync': ('풀 싱크', 'Full sync'), 'protocol': ('프로토콜', 'Protocol'), 'menu': ('메뉴', 'Menu')})
-group('hud.smart_arsenal.', {'full_sync': ('[%s] 풀 싱크', '[%s] FULL SYNC'), 'sync_reload': ('[%s] 싱크 리로드', '[%s] SYNC RELOAD'), 'no_lens': ('AI 렌즈가 있으면 자동으로 조준합니다', 'Carry the AI lens to aim automatically'), 'barrage': ('떼면 %s명에게 일제 사격 · 누르고 있으면 집중', 'Release: salvo at %s · Hold: focus one'), 'focus': ('집중 사격 준비', 'FOCUS FIRE READY')})
+group('hud.smart_arsenal.', {'full_sync': ('[%s] 풀 싱크', '[%s] FULL SYNC'), 'sync_reload': ('[%s] 싱크 리로드', '[%s] SYNC RELOAD'), 'no_lens': ('AI 렌즈가 있어야 탄이 휩니다', 'Carry the AI lens to curve your shots'), 'barrage': ('떼면 표식 %s개 폭발 · 누르고 있으면 하나만', 'Release: detonate %s marks · Hold: one target'), 'focus': ('집중 사격 준비', 'FOCUS FIRE READY')})
 group('screen.smart_arsenal.', {'core_wheel': ('코어 휠', 'Core Wheel'), 'core_missing': ('가지고 있지 않은 코어입니다', 'You do not have this core'), 'menu': ('전술 메뉴', 'Tactical Menu')})
 t('command.smart_arsenal.kit', '스마트 아스널 한 벌을 받았습니다', 'Received the full Smart Arsenal kit')
 t('death.attack.smart_arsenal.smart_bullet', '%1$s이(가) %2$s의 스마트 탄에 맞았습니다', "%1$s was solved by %2$s's smart bullet")
@@ -49,7 +49,7 @@ M = 'menu.smart_arsenal.'
 group(M + 'tab.', {'protocol': ('프로토콜', 'PROTOCOL'), 'perks': ('특전', 'PERKS'), 'armory': ('무기고', 'ARMORY'), 'presets': ('프리셋', 'PRESETS'), 'records': ('기록', 'RECORDS'), 'settings': ('설정', 'SETTINGS')})
 group(M + 'protocol.', {
     'none': ('대기 상태', 'Standby'), 'clear': ('프로토콜 끄기', 'Turn protocol off'), 'key': ('[%s] 로 바로 전환', '[%s] to switch anywhere'),
-    'deadeye.role': ('약점 하나를 끝까지', 'One weak point, all rounds'), 'deadeye.1': ('일제 사격이 두 명의 약점에 몰림', 'Salvos pour into two weak points'), 'deadeye.2': ('약점 피해 25% 증가', '+25% weak-point damage'), 'deadeye.3': ('약점으로 처치하면 탄 1발 회수', 'Weak-point kills refund a round'),
+    'deadeye.role': ('약점 하나를 끝까지', 'One weak point, all rounds'), 'deadeye.1': ('약점 명중마다 표식 3개', 'Weak-point hits add three marks'), 'deadeye.2': ('약점 피해 25% 증가', '+25% weak-point damage'), 'deadeye.3': ('약점으로 처치하면 탄 1발 회수', 'Weak-point kills refund a round'),
     'netrunner.role': ('벽 너머를 먼저 읽는다', 'Read them through walls'), 'netrunner.1': ('벽 투시 핑의 재사용 대기 60% 감소', 'Wall ping recharges 60% faster'), 'netrunner.2': ('벽을 뚫은 탄이 감전과 둔화를 심음', 'Rounds through walls shock and slow'), 'netrunner.3': ('곁의 적 2명까지 함께 표시', 'Also marks two foes nearby'),
     'gunslinger.role': ('쉬지 않고 쏜다', 'Never stop shooting'), 'gunslinger.1': ('연사가 빨라지고 단발의 열 30% 감소', 'Faster fire, 30% less hip heat'), 'gunslinger.2': ('장전 18%, 싱크 장전 28% 단축', 'Reload 18% faster, sync 28%'), 'gunslinger.3': ('벽에 튄 탄이 약점으로 꺾임', 'Wall bounces bend to weak points')})
 PERKS = {

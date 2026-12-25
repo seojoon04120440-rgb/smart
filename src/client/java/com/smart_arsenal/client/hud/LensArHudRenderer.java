@@ -113,7 +113,7 @@ public final class LensArHudRenderer {
 		float s = ClientConfig.INSTANCE.hudScale;
 		int color = RevolverDrawer.mix(ClientState.color(0f), WHITE, 0.35f);
 		boolean focus = ClientState.locking && ClientState.gaze >= ArsenalConfig.PIN_TICKS;
-		Text text = ClientState.locking ? Text.translatable(focus ? "hud.smart_arsenal.focus" : "hud.smart_arsenal.barrage", n) : Text.literal("LOCK " + String.format("%02d", n));
+		Text text = ClientState.locking ? Text.translatable(focus ? "hud.smart_arsenal.focus" : "hud.smart_arsenal.barrage", ClientState.LOCKS.stream().mapToInt(l -> l.marks).sum()) : Text.literal("LOCK " + String.format("%02d", n));
 		float half = (ClientState.locking ? 88 : 30) * s;
 		g.begin();
 		g.fill(0x06090E, 0.42f * alpha, w / 2 - half, 13, w / 2 + half, 13, w / 2 + half - 5, 13 + 14 * s, w / 2 - half + 5, 13 + 14 * s);
@@ -349,7 +349,7 @@ public final class LensArHudRenderer {
 			float from = -52 + i * 17.6f, on = linked ? ramp(boot, 0.68f + i * 0.045f, 0.74f + i * 0.045f) : 1;
 			boolean loaded = i >= 6 - ammo, locked = i >= 6 - ammo && ClientState.locking && i < 6 - ammo + ClientState.LOCKS.size();
 			if (loaded) {
-				g.arc(cx, cy, r, 2.0f * s, from, from + 14.4f, locked ? WHITE : color, 0.92f * on);
+				g.arc(cx, cy, r, 2.0f * s, from, from + 14.4f, locked ? WHITE : ClientState.hot > 0 ? GOLD : color, 0.92f * on);
 			} else {
 				g.arc(cx, cy, r, 0.5f, from, from + 14.4f, color, 0.30f * on);
 			}
@@ -360,7 +360,10 @@ public final class LensArHudRenderer {
 		if (reload >= 0) {
 			// 장전 게이지: 바깥을 한 바퀴 돈다
 			g.arc(cx, cy, r + 5 * s, 0.5f, -52, 53, color, 0.25f);
+			// 금색 구간에서 R 을 한 번 더 누르면 완벽한 장전
+			g.arc(cx, cy, r + 5 * s, 3.4f * s, -52 + 105 * ArsenalConfig.PERFECT_FROM, -52 + 105 * ArsenalConfig.PERFECT_TO, GOLD, reload < ArsenalConfig.PERFECT_TO ? 0.9f : 0.25f);
 			g.arc(cx, cy, r + 5 * s, 1.4f, -52, -52 + 105 * reload, color, 0.95f);
+			g.arc(cx, cy, r + 5 * s, 5f * s, -52 + 105 * reload - 1.2f, -52 + 105 * reload + 1.2f, WHITE, 1f);
 		} else if (ready) {
 			g.arc(cx, cy, r + 5 * s, 1.0f, -52, 53, GOLD, 0.35f + 0.45f * MathHelper.sin(now * 0.6f) * MathHelper.sin(now * 0.6f));
 		}
@@ -479,7 +482,7 @@ public final class LensArHudRenderer {
 				if (spot.depth() > 0.1f) {
 					float pop = Math.max(0, 1 - (now - ClientState.nextAt) / 4f), r = Math.max(4.5f, (b[2] - b[0]) * 0.22f) + 10 * pop, turn = now * 5;
 					for (int i = 0; i < 3; i++) {
-						g.arc(spot.x(), spot.y(), r, 1.2f, turn + i * 120, turn + i * 120 + 70, 0xFFB52E, 0.95f * alpha);
+						g.arc(spot.x(), spot.y(), r, 1.2f, turn + i * 120, turn + i * 120 + 70, lock.is(Net.CRIT) ? 0xFFB52E : WHITE, 0.95f * alpha);
 					}
 					float dx = spot.x() - w / 2, dy = spot.y() - h / 2, l = (float) Math.hypot(dx, dy), from = 30 * ClientConfig.INSTANCE.hudScale;
 					if (l > from + r + 6) {
@@ -489,7 +492,7 @@ public final class LensArHudRenderer {
 			}
 			if (pinned) {
 				float mx = (x0 + x1) / 2;
-				g.fill(WHITE, a, mx - 3, y0 - 5, mx, y0 - 8, mx + 3, y0 - 5, mx, y0 - 2);
+				g.fill(WHITE, a, mx - 3, y0 - 14, mx, y0 - 17, mx + 3, y0 - 14, mx, y0 - 11);
 			}
 			Integer seen = ClientState.SCAN.get(entry.getKey());
 			Threat threat = Threat.byId(seen == null ? 0 : seen & 3);
@@ -502,6 +505,15 @@ public final class LensArHudRenderer {
 			if (analysis) {
 				health(g, e, x0, y1 + 2.5f, x1 - x0, threat.color, a);
 				labels.add(new Label(Hud2D.hud(String.format("%.0f/%.0f", e.getHealth(), e.getMaxHealth())), x0, y1 + 5.5f, 0.6f, threat.color, a, 0));
+			}
+			if (linked && lock.marks > 0) {
+				// 쌓인 표식: 머리 위의 작은 마름모들. 가득 차면 희게 깜빡인다
+				boolean brim = lock.marks >= ArsenalConfig.MARK_MAX;
+				float gapX = 4.2f, mx = (x0 + x1) / 2 - (lock.marks - 1) * gapX / 2, my = y0 - 7;
+				for (int i = 0; i < lock.marks; i++) {
+					float px = mx + i * gapX, k = brim ? 0.6f + 0.4f * MathHelper.sin(now * 0.8f) : 1f;
+					g.fill(brim ? WHITE : GOLD, k * a, px - 1.9f, my, px, my - 2.6f, px + 1.9f, my, px, my + 2.6f);
+				}
 			}
 			if (busyView) {
 				continue;

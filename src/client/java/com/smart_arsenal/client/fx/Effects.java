@@ -42,8 +42,8 @@ public final class Effects {
 		sound(player.getEyePos(), ModSounds.REVOLVER_FIRE, 1f, 0.96f + (float) Math.random() * 0.08f);
 		smoke(player, muzzle, 3);
 		if (self) {
-			ScreenShake.add(0.55f);
-			ScreenShake.kick(1.7f);
+			ScreenShake.add(0.70f);
+			ScreenShake.kick(2.5f);
 		}
 	}
 
@@ -137,7 +137,11 @@ public final class Effects {
 					ClientState.hitAt = Clock.now();
 					ClientState.hitKind = crit ? 1 : 0;
 					if (crit) {
-						own(ModSounds.REVOLVER_CRIT_PING, 0.6f, 1f);
+						own(ModSounds.REVOLVER_CRIT_PING, 0.85f, 1f);
+						own(ModSounds.BULLET_IMPACT, 0.7f, 0.75f);
+						ScreenShake.add(0.22f);
+					} else {
+						own(ModSounds.BULLET_IMPACT, 0.45f, 1.1f);
 					}
 				}
 			}
@@ -147,7 +151,8 @@ public final class Effects {
 				if (self) {
 					ClientState.hitAt = Clock.now();
 					ClientState.hitKind = 2;
-					own(ModSounds.TARGET_DOWN, 0.6f, 1f);
+					own(ModSounds.TARGET_DOWN, 0.8f, 1f);
+					ScreenShake.add(0.30f);
 				}
 			}
 			case IMPACT -> {
@@ -192,6 +197,18 @@ public final class Effects {
 				}
 			}
 			case RELOAD -> {
+				if (b >= 2) {
+					// 장전 중에 R 을 눌러 본 결과
+					if (b == 2 && gun != null) {
+						gun.finish(a);
+						WorldFx.ring(WorldFx.muzzle(player), null, 0xFFC53D, 0.05f, 0.5f, 7, 0.06f);
+					}
+					if (self) {
+						own(b == 2 ? ModSounds.SYNC_READY : ModSounds.REVOLVER_DRY, 0.9f, b == 2 ? 1.25f : 0.8f);
+						ScreenShake.add(b == 2 ? 0.35f : 0.1f);
+					}
+					return;
+				}
 				if (gun != null) {
 					gun.reload(a);
 				}

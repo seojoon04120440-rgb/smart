@@ -283,8 +283,14 @@ public class SmartArsenalClient implements ClientModInitializer {
 		if (!held) {
 			return;
 		}
-		if (Keys.RELOAD.pressed() && !ClientGun.of(player).reloading()) {
-			reload(player);
+		if (Keys.RELOAD.pressed()) {
+			if (ClientGun.of(player).reloading()) {
+				// 장전 중의 R: 완벽한 장전을 노린다
+				send(Net.RELOAD, buf -> {
+				});
+			} else {
+				reload(player);
+			}
 		}
 		if (Keys.SYNC.pressed() && lens) {
 			if (ClientState.sync >= 1f) {

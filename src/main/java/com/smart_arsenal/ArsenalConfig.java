@@ -23,9 +23,9 @@ public final class ArsenalConfig {
 	/** 단발 간격과 사거리. */
 	public static int FIRE_INTERVAL = 5;
 	public static double HIP_RANGE = 72;
-	public static float HIP_DAMAGE = 13f, HOMING_DAMAGE = 8f, CRIT_MULTIPLIER = 1.75f;
+	public static float HIP_DAMAGE = 8f, HOMING_DAMAGE = 5f, CRIT_MULTIPLIER = 1.75f;
 	/** 렌즈 없이 쏜 단발, 다른 플레이어를 맞혔을 때의 배율. */
-	public static float SOLO_DAMAGE = 0.75f, PLAYER_DAMAGE = 0.5f;
+	public static float SOLO_DAMAGE = 0.85f, PLAYER_DAMAGE = 0.5f;
 	/** 약점(머리)으로 쳐 주는 반지름. 렌즈가 있으면 조금 너그럽다. */
 	public static double WEAK_RADIUS = 0.30, WEAK_RADIUS_LINKED = 0.42;
 	/** 장전: 보통과 싱크. LOAD_AT 은 새 탄이 들어가는 진행도. */
@@ -54,12 +54,22 @@ public final class ArsenalConfig {
 	/** 우클릭을 이만큼 누르고 있으면 집중 사격. 조준점에서 이 각도 안의 가장 가까운 대상 하나를 고른다. */
 	public static int FOCUS_TICKS = 7;
 	public static double FOCUS_ANGLE = 30;
+	/** 스마트 탄은 조준점에서 이 각도 안의 적에게만 휜다. 약점은 그 근처를 겨눠야 맞는다 (블록, 약점 모드의 덤). */
+	public static double CURVE_ANGLE = 11, WEAK_AIM = 0.25, WEAK_AIM_PRECISE = 0.30;
+	/** 표식: 단발을 맞히면 쌓이고 우클릭으로 터진다. 최대 수, 몸통·약점·DEADEYE 약점이 쌓는 수, 사라지기까지의 틱. */
+	public static int MARK_MAX = 12, MARK_BODY = 1, MARK_CRIT = 2, MARK_DEADEYE = 3, MARK_TICKS = 200;
+	/** 표식 하나의 유도탄 피해, 가득 쌓았을 때의 배율, 표식 없이 쏜 일제 사격의 피해. */
+	public static float MARK_DAMAGE = 3f, MARK_FULL = 1.5f, WEAK_SALVO = 4f;
+	/** 완벽한 장전: 이 구간에 R 을 한 번 더. 성공하면 바로 끝나고 다음 여섯 발이 세진다. */
+	public static float PERFECT_FROM = 0.40f, PERFECT_TO = 0.58f, PERFECT_DAMAGE = 1.25f;
+	/** 풀 싱크 중의 일제 사격: 한 번의 탄 수와 간격. */
+	public static int FULL_BARRAGE = 12, FULL_BARRAGE_GAP = 26;
 	/** 적이 아닌 상대(가축, 중립 몹)는 조준점 바로 곁에 있을 때만 단발이 휘어 간다. */
 	public static double ASSIST_ANGLE = 5;
 	/** 일제 사격: 탄약 한 발이 갈라지는 수 (광역 / 그 밖의 모드), 한 번에 날릴 수 있는 탄. */
 	public static int SPLIT_WIDE = 3, SPLIT = 2, BARRAGE_MAX = 36;
 	/** 약점 모드의 피해, DEADEYE 의 약점 피해, 광역 모드 단발에 딸려 나가는 작은 탄의 피해. */
-	public static float PRECISE_DAMAGE = 1.4f, DEADEYE_DAMAGE = 1.25f, WIDE_SIDE_DAMAGE = 0.5f;
+	public static float PRECISE_DAMAGE = 1.15f, DEADEYE_DAMAGE = 1.25f, WIDE_SIDE_DAMAGE = 0.5f;
 	/** 일제 사격에서 탄과 탄 사이. */
 	public static int SALVO_GAP = 2;
 
@@ -146,7 +156,7 @@ public final class ArsenalConfig {
 	/** 싱크 리로드 점수의 간격. */
 	public static int SYNC_POINT_COOLDOWN = 600;
 
-	private static final int FILE_VERSION = 2;
+	private static final int FILE_VERSION = 3;
 
 	/** 설정 파일을 읽는다. 모르는 이름은 건너뛰고, 빠진 이름은 기본값으로 채워 다시 적는다. */
 	public static void load() {
