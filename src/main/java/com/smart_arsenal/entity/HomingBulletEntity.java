@@ -45,7 +45,7 @@ public class HomingBulletEntity extends ProjectileEntity {
 	private static final TrackedData<Integer> SEGMENT = DataTracker.registerData(HomingBulletEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Byte> LOOK = DataTracker.registerData(HomingBulletEntity.class, TrackedDataHandlerRegistry.BYTE);
 	private static final TrackedData<Byte> CORE = DataTracker.registerData(HomingBulletEntity.class, TrackedDataHandlerRegistry.BYTE);
-	private static final int CRIT = 4, ECHO = 8, LINKED = 16, FULL = 32;
+	private static final int CRIT = 4, ECHO = 8, LINKED = 16, FULL = 32, SMART = 64;
 
 	/** 클라이언트가 채워 넣는다: 이번 틱에 지나간 점들. */
 	public static BiConsumer<HomingBulletEntity, List<Vec3d>> flown = (bullet, points) -> {
@@ -98,6 +98,7 @@ public class HomingBulletEntity extends ProjectileEntity {
 		HomingBulletEntity b = fire(owner, target, slot, 2, mode, true, full, crit, false, core, damage, 1, profile);
 		b.duration = Math.max(ArsenalConfig.SMART_FLIGHT_MIN, Math.min(ArsenalConfig.SMART_FLIGHT_MAX, Math.round(ArsenalConfig.SMART_BASE + b.getPos().distanceTo(b.aim) * ArsenalConfig.SMART_PER_BLOCK * (profile.fitted(PartSlot.GUIDE, 1) ? 0.8 : 1))));
 		b.dataTracker.set(SEGMENT, b.segment * 256 + (int) b.duration);
+		b.dataTracker.set(LOOK, (byte) (b.dataTracker.get(LOOK) | SMART));
 		return b;
 	}
 
@@ -105,6 +106,20 @@ public class HomingBulletEntity extends ProjectileEntity {
 		this.worth = worth;
 		refund = worth > 0;
 		return this;
+	}
+
+	/** 첫 토막의 궤적은 효과 패킷이 이미 그렸다. 탄이 두세 틱 만에 닿아서, 엔티티만 보고는 그릴 틈이 없다. */
+	public boolean drawn() {
+		return flag(SMART) && segment == 0;
+	}
+
+	/** 화면에 그릴 길. 시간 간격이 고른 점들이다. */
+	public List<Vec3d> samples() {
+		List<Vec3d> out = new java.util.ArrayList<>();
+		for (int i = 0; i <= 14; i++) {
+			out.add(path.at(aim, BezierPath.ease(i / 14.0)));
+		}
+		return out;
 	}
 
 	public int span() {

@@ -58,7 +58,7 @@ public final class Net {
 		CORE,
 		/** 프로토콜 바꾸기 (a = 프로토콜). 해금 (a = 0 특전 1 칸 2 부품). TP 얻음 (a = 얻은 수, b = 가진 수). */
 		PROTOCOL, UNLOCK, TP,
-		/** 렌즈가 겨눈 단발. pos = 총구. 탄은 휘어 가는 엔티티로 따로 보인다. */
+		/** 렌즈가 겨눈 단발. 점 = 휘어 가는 길, a = 닿기까지의 틱, b = 코어, id = 1 이면 방아쇠를 당긴 본탄, 0 이면 딸려 간 작은 탄. */
 		SMART;
 
 		public static Fx byId(int id) {

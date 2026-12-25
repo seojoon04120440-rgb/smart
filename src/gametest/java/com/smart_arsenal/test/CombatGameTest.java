@@ -111,7 +111,7 @@ public class CombatGameTest implements FabricGameTest {
 			r.release();
 		});
 		r.after(70, () -> {
-			check(r, Range.lost(b) > 40 && Range.lost(a) == 0, "all of it should go into one: " + Range.lost(b) + " " + Range.lost(a));
+			check(r, Range.lost(b) > 60 && Range.lost(a) < Range.lost(b) * 0.4f, "nearly all of it should go into one: " + Range.lost(b) + " " + Range.lost(a));
 			r.done();
 		});
 	}

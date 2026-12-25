@@ -102,9 +102,13 @@ public final class Effects {
 				}
 			}
 			case SMART -> {
-				// 탄은 엔티티의 궤적이 보여 준다. 내 총의 화염은 방아쇠를 당길 때 이미 나왔다
-				if (player != null && !self) {
-					shoot(player, false);
+				// 내 총의 화염은 방아쇠를 당길 때 이미 나왔다
+				if (player != null) {
+					if (!self && id > 0) {
+						shoot(player, false);
+					}
+					CoreType core = CoreType.byId((int) b);
+					WorldFx.curve(player, points, a, core == CoreType.NONE ? color : core.color, id > 0 ? 0.085f : 0.045f);
 				}
 			}
 			case SALVO -> {

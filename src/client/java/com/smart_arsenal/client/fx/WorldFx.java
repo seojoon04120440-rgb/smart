@@ -122,8 +122,31 @@ public final class WorldFx {
 
 	// ---- 넣기 --------------------------------------------------------------------
 
+	private static int curves;
+
+	/** 스마트 탄: 길 전체를 한 번에 받아, 시간에 맞춰 총구에서 대상까지 그려 나간다. */
+	public static void curve(AbstractClientPlayerEntity player, List<Vec3d> points, float ticks, int color, float width) {
+		if (points.size() < 2) {
+			return;
+		}
+		Trail t = new Trail();
+		t.width = width;
+		t.color = color;
+		Vec3d shift = muzzle(player).subtract(points.get(0));
+		float now = Clock.now();
+		int n = points.size() - 1;
+		for (int i = 0; i <= n; i++) {
+			double k = Math.max(0, 1 - i / (double) n);
+			t.points.add(new Point(points.get(i).add(shift.multiply(k * k)), now + ticks * i / n));
+		}
+		TRAILS.put(--curves, t);
+	}
+
 	/** 유도탄이 이번 틱에 지나간 점들. */
 	public static void flown(HomingBulletEntity bullet, List<Vec3d> points) {
+		if (bullet.drawn()) {
+			return;
+		}
 		Trail trail = TRAILS.computeIfAbsent(bullet.getId(), id -> {
 			Trail t = new Trail();
 			t.width = bullet.echo() ? 0.030f : bullet.full() ? 0.075f : 0.052f;

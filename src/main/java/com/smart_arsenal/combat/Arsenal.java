@@ -506,7 +506,7 @@ public final class Arsenal {
 		while (s.recent.size() > 8) {
 			s.recent.remove(s.recent.size() - 1);
 		}
-		Net.fx(player, Fx.SMART, b.getPos(), 0, core.ordinal(), b.getId(), List.of());
+		Net.fx(player, Fx.SMART, b.getPos(), b.span(), core.ordinal(), 1, b.samples());
 		if (mode == ScanMode.WIDE_LOCK) {
 			// 광역 모드: 작은 탄 하나가 갈라져 다른 적에게도 간다
 			LivingEntity other = null;
@@ -520,6 +520,7 @@ public final class Arsenal {
 				boolean weak = weakOpen(player, other, mode, core);
 				float part = damage * ArsenalConfig.WIDE_SIDE_DAMAGE;
 				HomingBulletEntity side = HomingBulletEntity.smart(player, other, s.shots, mode, full, weak, CoreType.NONE, part, s.profile).worth(0);
+				Net.fx(player, Fx.SMART, side.getPos(), side.span(), 0, 0, side.samples());
 				claim(player, s, other, part * (weak ? ArsenalConfig.CRIT_MULTIPLIER : 1f), side.span());
 			}
 		}

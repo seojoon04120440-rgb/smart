@@ -114,7 +114,12 @@ public final class LensArHudRenderer {
 		int color = RevolverDrawer.mix(ClientState.color(0f), WHITE, 0.35f);
 		boolean focus = ClientState.locking && ClientState.gaze >= ArsenalConfig.PIN_TICKS;
 		Text text = ClientState.locking ? Text.translatable(focus ? "hud.smart_arsenal.focus" : "hud.smart_arsenal.barrage", n) : Text.literal("LOCK " + String.format("%02d", n));
-		g.text(ClientState.locking ? text : Hud2D.hud(text), w / 2, 17, 1.05f * s, focus ? WHITE : color, 0.95f * alpha, 1);
+		float half = (ClientState.locking ? 88 : 30) * s;
+		g.begin();
+		g.fill(0x06090E, 0.42f * alpha, w / 2 - half, 13, w / 2 + half, 13, w / 2 + half - 5, 13 + 14 * s, w / 2 - half + 5, 13 + 14 * s);
+		g.line(w / 2 - half + 5, 13 + 14 * s, w / 2 + half - 5, 13 + 14 * s, 0.8f, focus ? WHITE : color, 0.8f * alpha);
+		g.end();
+		g.text(ClientState.locking ? text : Hud2D.hud(text), w / 2, 16, 1.05f * s, focus ? WHITE : color, 0.95f * alpha, 1);
 	}
 
 	private static void sway(ClientPlayerEntity player, float now) {
