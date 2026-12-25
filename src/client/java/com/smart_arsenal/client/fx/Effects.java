@@ -55,7 +55,7 @@ public final class Effects {
 	private static void smoke(AbstractClientPlayerEntity player, Vec3d at, int count) {
 		Vec3d look = player.getRotationVec(1);
 		for (int i = 0; i < count; i++) {
-			player.getWorld().addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, look.x * 0.06 + (Math.random() - 0.5) * 0.02, 0.02 + Math.random() * 0.02, look.z * 0.06 + (Math.random() - 0.5) * 0.02);
+			WorldFx.puff(at.add(look.multiply(0.12 * i)), look.multiply(0.05 + 0.05 * Math.random()).add((Math.random() - 0.5) * 0.03, 0.012 + Math.random() * 0.02, (Math.random() - 0.5) * 0.03));
 		}
 	}
 

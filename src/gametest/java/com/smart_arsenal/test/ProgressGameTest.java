@@ -71,7 +71,7 @@ public class ProgressGameTest implements FabricGameTest {
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "b_save")
 	public void savesAndMigrates(TestContext context) {
 		Profile p = new Profile();
-		p.tp = 7;
+		p.tp = p.earned = 7;
 		p.points = 5;
 		p.slots = 4;
 		p.protocol = Protocol.NETRUNNER;

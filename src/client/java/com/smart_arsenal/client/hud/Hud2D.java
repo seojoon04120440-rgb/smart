@@ -18,7 +18,18 @@ import org.joml.Matrix4f;
 
 /** 가는 선과 호를 매끈하게 그리는 붓. 좌표는 GUI 좌표이고 소수도 된다. begin 과 end 사이의 도형은 한 번에 그려진다. */
 public final class Hud2D {
-	private static final Style HUD = Style.EMPTY.withFont(SmartArsenal.id("hud")), TITLE = Style.EMPTY.withFont(SmartArsenal.id("title"));
+	private static final Style HUD = Style.EMPTY.withFont(SmartArsenal.id("hud")), TITLE = Style.EMPTY.withFont(SmartArsenal.id("title")), UI = Style.EMPTY.withFont(SmartArsenal.id("ui"));
+	/** 글꼴마다 크기별로 다섯 벌이 있다 (tools/gen_fonts.py). 화면에 찍히는 크기에 가장 가까운 것을 쓴다. */
+	private static final float[] STEPS = {1.5f, 2f, 3f, 4f, 6f};
+	private static final java.util.Map<Style, Style[]> SIZED = java.util.Map.of(HUD, sized("hud"), TITLE, sized("title"), UI, sized("ui"));
+
+	private static Style[] sized(String name) {
+		Style[] out = new Style[STEPS.length];
+		for (int i = 0; i < out.length; i++) {
+			out[i] = Style.EMPTY.withFont(SmartArsenal.id(name + "_" + i));
+		}
+		return out;
+	}
 	private final DrawContext context;
 	private final Matrix4f matrix;
 	/** 가장자리를 흐리는 폭: 화면 한 점. */
@@ -166,6 +177,7 @@ public final class Hud2D {
 		if (alphaByte < 5) {
 			return;
 		}
+		text = fit(text, scale);
 		var renderer = MinecraftClient.getInstance().textRenderer;
 		float w = renderer.getWidth(text) * scale;
 		var stack = context.getMatrices();
@@ -176,8 +188,19 @@ public final class Hud2D {
 		stack.pop();
 	}
 
+	/** 이 크기로 찍을 때 가장 또렷한 글꼴로 바꾼다. 글꼴을 정하지 않은 글은 화면용 한글 글꼴을 쓴다. */
+	public Text fit(Text text, float scale) {
+		Style[] styles = SIZED.getOrDefault(text.getStyle(), SIZED.get(UI));
+		float need = scale / soft * context.getMatrices().peek().getPositionMatrix().getScale(new org.joml.Vector3f()).x * 0.9f;
+		int i = 0;
+		while (i < STEPS.length - 1 && STEPS[i] < need) {
+			i++;
+		}
+		return text.copy().setStyle(styles[i]);
+	}
+
 	public static float width(Text text, float scale) {
-		return MinecraftClient.getInstance().textRenderer.getWidth(text) * scale;
+		return MinecraftClient.getInstance().textRenderer.getWidth(text.copy().setStyle(SIZED.getOrDefault(text.getStyle(), SIZED.get(UI))[2])) * scale;
 	}
 
 	/** 폰트 파일의 아이콘 대신 쓰는 그림. */

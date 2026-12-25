@@ -1,0 +1,26 @@
+{
+	"providers": [
+		{
+			"type": "ttf",
+			"file": "smart_arsenal:ui.ttf",
+			"shift": [
+				0,
+				0
+			],
+			"size": 9,
+			"oversample": 2
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:include/space"
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:include/default"
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:include/unifont"
+		}
+	]
+}

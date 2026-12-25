@@ -222,8 +222,8 @@ public class TacticalMenuScreen extends Screen {
 		stack.translate(x, y, 0);
 		stack.scale(s, s, 1);
 		int row = 0;
-		for (OrderedText line : textRenderer.wrapLines(text, Math.round(w / s))) {
-			g.context().drawText(textRenderer, line, 0, row++ * 11, alpha << 24 | color, false);
+		for (OrderedText line : textRenderer.wrapLines(g.fit(text, s), Math.round(w / s))) {
+			g.context().drawText(textRenderer, line, 0, row++ * 12, alpha << 24 | color, false);
 		}
 		stack.pop();
 	}

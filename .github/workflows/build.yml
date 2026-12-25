@@ -29,7 +29,7 @@ jobs:
       - name: check client mixin targets
         run: |
           unzip -p build/libs/smart_arsenal-*.jar '*refmap.json' | tee refmap.txt
-          for t in class_759 class_757 class_329; do grep -q "$t;" refmap.txt; done
+          for t in class_759 class_757 class_329 class_8538 do grep -q "$t;" refmap.txt; done
           unzip -l build/libs/smart_arsenal-*.jar | tail -1
       # 개발 가지에서 커밋 글에 [shots] 가 있을 때만 게임을 켜서 화면을 찍는다
       - name: client screenshots
@@ -41,7 +41,7 @@ jobs:
           mkdir -p build/shots
           printf 'onboardAccessibility:false\nrenderDistance:4\nsimulationDistance:5\nmaxFps:120\ngraphicsMode:0\nao:true\nlang:ko_kr\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nguiScale:3\nskipMultiplayerWarning:true\nnarrator:0\nbobView:true\n' > build/shots/options.txt
           set -o pipefail
-          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runShots 2>&1 | tee shots.log || echo "client exited with an error"
+          timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" ./gradlew runShots 2>&1 | tee shots.log || echo "client exited with an error"
       - name: collect logs
         if: always()
         run: |
@@ -54,7 +54,7 @@ jobs:
         if: always() && github.ref == 'refs/heads/dev'
         run: |
           mkdir out && cp logs/* out/ 2>/dev/null || true
-          for f in shots/*.png; do [ -e "$f" ] && convert "$f" -quality 88 "out/$(basename "${f%.png}").jpg"; done || cp shots/*.png out/ || true
+          for f in shots/*.png; do [ -e "$f" ] && convert "$f" -quality 84 "out/$(basename "${f%.png}").jpg"; done || cp shots/*.png out/ || true
           cd out && git init -q && git checkout -qb ci-output && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ci output"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-output
       - uses: actions/upload-artifact@v7

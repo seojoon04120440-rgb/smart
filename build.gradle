@@ -56,6 +56,7 @@ loom {
 			name "Shots"
 			source sourceSets.shots
 			runDir "build/shots"
+			programArgs "--width", "1600", "--height", "900"
 		}
 	}
 }

@@ -562,20 +562,25 @@ public final class LensArHudRenderer {
 		ScanMode mode = ClientState.mode();
 		Protocol protocol = ClientState.profile.protocol;
 		boolean hints = ClientConfig.INSTANCE.keyHints;
+		// 글자가 밝은 배경에 묻히지 않게 어두운 판을 옅게 깐다
+		int ink = com.smart_arsenal.client.render.RevolverDrawer.mix(color, WHITE, 0.38f);
+		g.begin();
+		g.fill(0x06090E, 0.34f * alpha, x - 100 * s, y - 16 * s, x + 4, y - 16 * s, x + 4, y + 10 * s, x - 2, y + 16 * s, x - 106 * s, y + 16 * s, x - 106 * s, y - 10 * s);
+		g.end();
 		// 잔탄 숫자
 		int ammo = ClientGun.of(player).look.ammo;
 		g.text(Hud2D.hud(ClientState.full > 0 ? "\u221E" : String.valueOf(ammo)), x, y - 12 * s, 2.0f * s, ammo == 0 ? RED : WHITE, 0.95f * alpha, 2);
-		g.text(Hud2D.hud("/6"), x, y + 5 * s, 0.75f * s, color, 0.7f * alpha, 2);
+		g.text(Hud2D.hud("/6"), x, y + 5 * s, 0.8f * s, ink, 0.8f * alpha, 2);
 		float tx = x - 18 * s;
 		if (linked) {
-			g.text(Hud2D.hud(protocol == Protocol.NONE ? "LINK // OK" : protocol.name()), tx, y - 12 * s, 0.8f * s, color, 0.95f * alpha, 2);
-			g.text(Hud2D.hud(mode.name().replace('_', ' ')), tx, y - 4 * s, 0.7f * s, mode.bright, 0.85f * alpha, 2);
+			g.text(Hud2D.hud(protocol == Protocol.NONE ? "LINK // OK" : protocol.name()), tx, y - 13 * s, 0.95f * s, ink, 0.95f * alpha, 2);
+			g.text(Hud2D.hud(mode.name().replace('_', ' ')), tx, y - 4 * s, 0.85f * s, mode.bright, 0.9f * alpha, 2);
 		} else {
 			boolean shut = ClientState.shutter > 0;
-			g.text(Hud2D.hud(shut ? "LINK // LOST" : "NO LENS"), tx, y - 12 * s, 0.8f * s, shut ? RED : color, 0.8f * alpha, 2);
+			g.text(Hud2D.hud(shut ? "LINK // LOST" : "NO LENS"), tx, y - 13 * s, 0.95f * s, shut ? RED : ink, 0.9f * alpha, 2);
 		}
 		if (core != CoreType.NONE) {
-			g.text(Hud2D.hud("CORE " + core.name()), tx, y + 4 * s, 0.7f * s, core.color, 0.9f * alpha, 2);
+			g.text(Hud2D.hud("CORE " + core.name()), tx, y + 4 * s, 0.8f * s, core.color, 0.9f * alpha, 2);
 		}
 		g.begin();
 		g.line(x - 15 * s, y - 13 * s, x - 15 * s, y + 11 * s, 0.6f, color, 0.5f * alpha);
@@ -597,9 +602,9 @@ public final class LensArHudRenderer {
 			hint(g, player, ModItems.LINK_RELAY_BEACON, Keys.BEACON, ix - 6 * s, y - 9 * s, s, color, alpha);
 			hint(g, player, ModItems.PULSE_DECOY_FLARE, Keys.FLARE, ix - 6 * s, y + 3 * s, s, color, alpha);
 			if (ClientState.sync >= 1f && linked && ClientState.full == 0) {
-				g.text(Hud2D.hud(Text.translatable("hud.smart_arsenal.full_sync", Keys.SYNC.label())), x, y + 16 * s, 0.75f * s, WHITE, 0.7f + 0.3f * MathHelper.sin(now * 0.4f), 2);
+				g.text(Hud2D.hud(Text.translatable("hud.smart_arsenal.full_sync", Keys.SYNC.label())), x, y - 27 * s, 0.95f * s, WHITE, 0.7f + 0.3f * MathHelper.sin(now * 0.4f), 2);
 			} else if (ammo < 6 && ClientState.canSync && !ClientGun.of(player).reloading()) {
-				g.text(Hud2D.hud(Text.translatable("hud.smart_arsenal.sync_reload", Keys.RELOAD.label())), x, y + 16 * s, 0.75f * s, GOLD, 0.9f, 2);
+				g.text(Hud2D.hud(Text.translatable("hud.smart_arsenal.sync_reload", Keys.RELOAD.label())), x, y - 27 * s, 0.95f * s, GOLD, 0.9f, 2);
 			}
 		}
 	}
@@ -628,7 +633,7 @@ public final class LensArHudRenderer {
 
 	private static void hint(Hud2D g, ClientPlayerEntity player, Item item, Keys.Key key, float x, float y, float s, int color, float alpha) {
 		if (has(player, item)) {
-			g.text(Hud2D.hud(key.label()), x, y, 0.7f * s, color, 0.8f * alpha, 2);
+			g.text(Hud2D.hud(key.label()), x, y - 0.5f, 0.8f * s, com.smart_arsenal.client.render.RevolverDrawer.mix(color, WHITE, 0.38f), 0.9f * alpha, 2);
 		}
 	}
 

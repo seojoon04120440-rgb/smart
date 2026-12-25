@@ -70,6 +70,12 @@ public final class WorldFx {
 		float life, age, width;
 	}
 
+	/** 총구에서 피어오르는 옅은 연기. */
+	private static final class Puff {
+		Vec3d pos, before, vel;
+		float age, life, size;
+	}
+
 	private record Ring(Vec3d pos, Vec3d normal, int color, float from, float to, float at, float life, float width) {
 	}
 
@@ -91,6 +97,7 @@ public final class WorldFx {
 	private static final Map<Integer, Trail> TRAILS = new HashMap<>();
 	private static final List<Beam> BEAMS = new ArrayList<>();
 	private static final List<Spark> SPARKS = new ArrayList<>();
+	private static final List<Puff> PUFFS = new ArrayList<>();
 	private static final List<Ring> RINGS = new ArrayList<>();
 	private static final List<Ghost> GHOSTS = new ArrayList<>();
 	private static final List<Bolt> BOLTS = new ArrayList<>();
@@ -106,6 +113,7 @@ public final class WorldFx {
 		BEAMS.clear();
 		SPARKS.clear();
 		RINGS.clear();
+		PUFFS.clear();
 		GHOSTS.clear();
 		BOLTS.clear();
 		CASINGS.clear();
@@ -206,7 +214,24 @@ public final class WorldFx {
 
 	// ---- 매 틱 --------------------------------------------------------------------
 
+	public static void puff(Vec3d pos, Vec3d vel) {
+		if (PUFFS.size() < 90 && Math.random() < ClientConfig.INSTANCE.effects) {
+			Puff p = new Puff();
+			p.pos = p.before = pos;
+			p.vel = vel;
+			p.life = 11 + (float) Math.random() * 9;
+			p.size = 0.05f + 0.05f * (float) Math.random();
+			PUFFS.add(p);
+		}
+	}
+
 	public static void tick(MinecraftClient client) {
+		PUFFS.removeIf(p -> {
+			p.before = p.pos;
+			p.pos = p.pos.add(p.vel);
+			p.vel = p.vel.multiply(0.88).add(0, 0.0012, 0);
+			return ++p.age > p.life;
+		});
 		float now = Clock.now();
 		TRAILS.values().removeIf(t -> {
 			while (!t.points.isEmpty() && (now - t.points.peekFirst().at > TRAIL_LIFE || now < t.points.peekFirst().at - 100)) {
@@ -263,6 +288,9 @@ public final class WorldFx {
 		casings(client, consumers, view, cam);
 		for (boolean base : new boolean[] {true, false}) {
 			Glow g = new Glow(consumers.getBuffer(base ? FxLayers.COLOR : FxLayers.GLOW), view, base);
+			if (base) {
+				puffs(g, cam, client);
+			}
 			trails(g, cam);
 			beams(g, cam);
 			sparks(g, cam);
@@ -329,6 +357,17 @@ public final class WorldFx {
 	private static void head(Glow g, Vector3f p, Trail t) {
 		star(g, p, t.width * 5.5f, t.color, t.echo ? 0.4f : 0.9f);
 		star(g, p, t.width * 2.2f, 0xFFFFFF, t.echo ? 0.4f : 1f);
+	}
+
+	private static void puffs(Glow g, Vec3d cam, MinecraftClient client) {
+		float d = Clock.delta();
+		for (Puff p : PUFFS) {
+			Vector3f at = rel(p.before.lerp(p.pos, d), cam);
+			float t = Math.min(1, (p.age + d) / p.life), light = 0.22f + 0.78f * client.world.getLightLevel(BlockPos.ofFloored(p.pos)) / 15f;
+			int c = Math.round(190 * light);
+			// 막 나온 연기는 눈앞을 가리지 않게 옅고 작다
+			star(g, at, p.size + 0.30f * (1 - (1 - t) * (1 - t)), c << 16 | c << 8 | Math.min(255, c + 8), 0.34f * Math.min(1, t * 8) * (1 - t));
+		}
 	}
 
 	/** 카메라를 보는 둥근 빛. */

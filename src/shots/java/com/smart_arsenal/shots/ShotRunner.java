@@ -64,7 +64,7 @@ public class ShotRunner implements ClientModInitializer {
 		});
 		// 렌즈를 눈에 넣는다
 		at(90, c -> {
-			record(70, "02_link");
+			record(36, "02_link");
 			server(c, p -> {
 				ItemStack lens = p.getInventory().getStack(1);
 				p.getInventory().setStack(1, ItemStack.EMPTY);
@@ -88,7 +88,7 @@ public class ShotRunner implements ClientModInitializer {
 			c.options.useKey.setPressed(false);
 		});
 		at(300, c -> {
-			record(40, "08_reload");
+			record(36, "08_reload");
 			send(Net.RELOAD);
 		});
 		at(350, c -> send(Net.SCAN_MODE, 1));
@@ -117,7 +117,8 @@ public class ShotRunner implements ClientModInitializer {
 		});
 		at(545, c -> shot(c, "14_hot"));
 		at(585, c -> {
-			server(c, p -> com.smart_arsenal.item.LensData.heat(p.getOffHandStack(), 0.995f));
+			server(c, p -> com.smart_arsenal.item.LensData.heat(p.getOffHandStack(), 1f));
+			send(Net.OVERCLOCK);
 		});
 		at(588, c -> {
 			record(16, "15_shutter");

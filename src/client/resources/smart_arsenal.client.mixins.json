@@ -7,7 +7,8 @@
 		"GameRendererMixin",
 		"HeldItemRendererMixin",
 		"ImmediateAccessor",
-		"InGameHudMixin"
+		"InGameHudMixin",
+		"TextRenderLayerSetMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

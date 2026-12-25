@@ -982,7 +982,7 @@ public final class Arsenal {
 		if (!SmartRevolverItem.isHeld(player) || core == old || !s.queue.isEmpty()) {
 			return;
 		}
-		if (core != CoreType.NONE && !player.isCreative()) {
+		if (core != CoreType.NONE && !player.getAbilities().creativeMode) {
 			int slot = -1;
 			for (int i = 0; i < player.getInventory().size() && slot < 0; i++) {
 				slot = player.getInventory().getStack(i).isOf(core.item()) ? i : -1;
@@ -993,7 +993,7 @@ public final class Arsenal {
 			player.getInventory().removeStack(slot, 1);
 		}
 		RevolverData.core(gun, core);
-		if (old != CoreType.NONE && !player.isCreative()) {
+		if (old != CoreType.NONE && !player.getAbilities().creativeMode) {
 			player.getInventory().offerOrDrop(new ItemStack(old.item()));
 		}
 		s.locks.clear();
@@ -1003,7 +1003,7 @@ public final class Arsenal {
 	/** 손에 들지 않고 던지기. 인벤토리에 있기만 하면 된다. */
 	public static void quickThrow(ServerPlayerEntity player, int kind) {
 		Item item = kind == GearItem.FLARE ? ModItems.PULSE_DECOY_FLARE : ModItems.LINK_RELAY_BEACON;
-		if (player.isSpectator() || !player.isAlive() || !player.isCreative() && !player.getInventory().contains(new ItemStack(item)) || player.getItemCooldownManager().isCoolingDown(item)) {
+		if (player.isSpectator() || !player.isAlive() || !player.getAbilities().creativeMode && !player.getInventory().contains(new ItemStack(item)) || player.getItemCooldownManager().isCoolingDown(item)) {
 			return;
 		}
 		launch(player, kind);
