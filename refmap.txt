@@ -1,0 +1,38 @@
+{
+  "mappings": {
+    "com/smart_arsenal/client/mixin/GameRendererMixin": {
+      "tiltViewWhenHurt(Lnet/minecraft/client/util/math/MatrixStack;F)V": "Lnet/minecraft/class_757;method_3198(Lnet/minecraft/class_4587;F)V"
+    },
+    "com/smart_arsenal/client/mixin/HeldItemRendererMixin": {
+      "renderFirstPersonItem": "Lnet/minecraft/class_759;method_3228(Lnet/minecraft/class_742;FFLnet/minecraft/class_1268;FLnet/minecraft/class_1799;FLnet/minecraft/class_4587;Lnet/minecraft/class_4597;I)V"
+    },
+    "com/smart_arsenal/client/mixin/ImmediateAccessor": {
+      "layerBuffers": "field_20953:Ljava/util/Map;"
+    },
+    "com/smart_arsenal/client/mixin/InGameHudMixin": {
+      "renderCrosshair": "Lnet/minecraft/class_329;method_1736(Lnet/minecraft/class_332;)V"
+    },
+    "com/smart_arsenal/client/mixin/TextRenderLayerSetMixin": {
+      "ofIntensity": "Lnet/minecraft/class_8538;method_51641(Lnet/minecraft/class_2960;)Lnet/minecraft/class_8538;"
+    }
+  },
+  "data": {
+    "named:intermediary": {
+      "com/smart_arsenal/client/mixin/GameRendererMixin": {
+        "tiltViewWhenHurt(Lnet/minecraft/client/util/math/MatrixStack;F)V": "Lnet/minecraft/class_757;method_3198(Lnet/minecraft/class_4587;F)V"
+      },
+      "com/smart_arsenal/client/mixin/HeldItemRendererMixin": {
+        "renderFirstPersonItem": "Lnet/minecraft/class_759;method_3228(Lnet/minecraft/class_742;FFLnet/minecraft/class_1268;FLnet/minecraft/class_1799;FLnet/minecraft/class_4587;Lnet/minecraft/class_4597;I)V"
+      },
+      "com/smart_arsenal/client/mixin/ImmediateAccessor": {
+        "layerBuffers": "field_20953:Ljava/util/Map;"
+      },
+      "com/smart_arsenal/client/mixin/InGameHudMixin": {
+        "renderCrosshair": "Lnet/minecraft/class_329;method_1736(Lnet/minecraft/class_332;)V"
+      },
+      "com/smart_arsenal/client/mixin/TextRenderLayerSetMixin": {
+        "ofIntensity": "Lnet/minecraft/class_8538;method_51641(Lnet/minecraft/class_2960;)Lnet/minecraft/class_8538;"
+      }
+    }
+  }
+}
