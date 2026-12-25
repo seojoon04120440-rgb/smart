@@ -1,0 +1,28 @@
+{
+	"display": {
+		"icon": {
+			"item": "smart_arsenal:smart_revolver"
+		},
+		"title": {
+			"translate": "advancements.smart_arsenal.root.title"
+		},
+		"description": {
+			"translate": "advancements.smart_arsenal.root.text"
+		},
+		"background": "minecraft:textures/block/polished_blackstone.png"
+	},
+	"criteria": {
+		"get": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"smart_arsenal:smart_revolver"
+						]
+					}
+				]
+			}
+		}
+	}
+}

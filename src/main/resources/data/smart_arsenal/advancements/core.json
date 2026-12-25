@@ -1,0 +1,32 @@
+{
+	"parent": "smart_arsenal:root",
+	"display": {
+		"icon": {
+			"item": "smart_arsenal:smart_cylinder_core_shock"
+		},
+		"title": {
+			"translate": "advancements.smart_arsenal.core.title"
+		},
+		"description": {
+			"translate": "advancements.smart_arsenal.core.text"
+		}
+	},
+	"criteria": {
+		"get": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"smart_arsenal:smart_cylinder_core_shock",
+							"smart_arsenal:smart_cylinder_core_pierce",
+							"smart_arsenal:smart_cylinder_core_ricochet",
+							"smart_arsenal:smart_cylinder_core_magnet",
+							"smart_arsenal:smart_cylinder_core_echo"
+						]
+					}
+				]
+			}
+		}
+	}
+}

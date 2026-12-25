@@ -1,0 +1,28 @@
+{
+	"parent": "smart_arsenal:root",
+	"display": {
+		"icon": {
+			"item": "smart_arsenal:ai_lens"
+		},
+		"title": {
+			"translate": "advancements.smart_arsenal.lens.title"
+		},
+		"description": {
+			"translate": "advancements.smart_arsenal.lens.text"
+		}
+	},
+	"criteria": {
+		"get": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"smart_arsenal:ai_lens"
+						]
+					}
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 1,
+	"id": "smart_arsenal",
+	"version": "${version}",
+	"name": "Smart Arsenal",
+	"description": "A smart revolver and an AI contact lens that link up the moment you wear both: full-screen lock-on, homing salvos on curved paths, five cylinder cores, three tactical protocols and twelve perks.",
+	"authors": ["smart_arsenal"],
+	"contact": {
+		"sources": "https://github.com/seojoon04120440-rgb/smart"
+	},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/smart_arsenal/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.smart_arsenal.SmartArsenal"],
+		"client": ["com.smart_arsenal.client.SmartArsenalClient"]
+	},
+	"mixins": [
+		{
+			"config": "smart_arsenal.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.15.11",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"fabric-api": ">=0.92.2",
+		"player-animator": "*"
+	},
+	"suggests": {
+		"trinkets": "*"
+	}
+}

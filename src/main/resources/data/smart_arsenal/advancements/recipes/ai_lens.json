@@ -1,0 +1,34 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"has": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:redstone"
+						]
+					}
+				]
+			}
+		},
+		"known": {
+			"trigger": "minecraft:recipe_unlocked",
+			"conditions": {
+				"recipe": "smart_arsenal:ai_lens"
+			}
+		}
+	},
+	"requirements": [
+		[
+			"has",
+			"known"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"smart_arsenal:ai_lens"
+		]
+	}
+}
